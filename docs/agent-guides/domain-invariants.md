@@ -43,6 +43,15 @@ When relevant, cover interactions among:
 - warning, danger, finish, roll, end-action transitions;
 - loaded/next-event state.
 
+Additional timer rules:
+
+- Stored event times are the planned schedule; expected (live) times derive from runtime offset and added
+  time and are never written back to entries.
+- Roll carries an offset from delays or added time into following events by shifting their wall start and
+  expected finish; waiting-to-roll resolves against the same offset frame.
+- Daily auto-start only rolls from stopped playback with playable events; active playback and armed events
+  are left untouched, and a missed occurrence does not run late.
+
 Pass time/state explicitly to keep rules deterministic and unit-testable.
 
 ## Reports
