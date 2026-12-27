@@ -74,7 +74,7 @@ export function getPlaybackControlState({
     disableRoll: !playbackCan.roll || noEvents,
     disableStop: !playbackCan.stop,
     disableReload: !playbackCan.reload,
-    disableAddTime: playback !== Playback.Play && playback !== Playback.Pause,
+    disableAddTime: playback !== Playback.Play && playback !== Playback.Pause && playback !== Playback.Roll,
     goAction,
     goLabel,
   };

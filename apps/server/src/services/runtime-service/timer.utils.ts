@@ -196,8 +196,13 @@ export function getRuntimeOffset(state: RuntimeState): { absolute: number; relat
     if (actualStart === null) throw new Error('timerUtils.getRuntimeOffset: state.rundown.plannedStart must be set');
   }
 
+  // the day the event started on relative to the schedule: the current day, or the day before
+  // when playback crossed midnight since it started (eg an overnight event or an event after midnight)
+  const currentDay = state.rundown.currentDay ?? _startDayOffset;
+  const startDay = startedAt > clock ? currentDay - 1 : currentDay;
+
   // difference between planned event start and actual event start (will be positive if we started behind)
-  const eventStartOffset = startedAt + _startDayOffset * dayInMs - (timeStart + dayOffset * dayInMs);
+  const eventStartOffset = startedAt + startDay * dayInMs - (timeStart + dayOffset * dayInMs);
 
   // how long has the event been running over (is a negative number when in over timer so inverted before adding to offset)
   const overtime = Math.abs(Math.min(current, 0));

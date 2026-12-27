@@ -12,5 +12,18 @@
 }
 
 .tallButtons {
-  height: 28px;
+  min-height: 44px;
+}
+
+.quickButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $element-inner-spacing;
+}
+
+.quickButton {
+  min-height: 44px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
 }

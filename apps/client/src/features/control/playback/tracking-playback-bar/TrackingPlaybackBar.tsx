@@ -1,7 +1,7 @@
 import { useHotkeys, useLocalStorage } from '@mantine/hooks';
 import { Playback, SimpleDirection, SimplePlayback, TimerPhase } from 'ontime-types';
 import { millisToString, parseUserTime } from 'ontime-utils';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IoAdd, IoArrowDown, IoArrowUp, IoPause, IoPlay, IoPlaySkipForward, IoRemove, IoStop } from 'react-icons/io5';
 
 import TimeInput from '../../../../common/components/input/time-input/TimeInput';
@@ -12,10 +12,13 @@ import {
   useAuxTimerControl,
   useAuxTimerTime,
   usePlaybackControl,
+  useSelectedEventId,
   useTimer,
 } from '../../../../common/hooks/useSocket';
 import { enDash } from '../../../../common/utils/styleUtils';
 import { formatDuration } from '../../../../common/utils/time';
+import { wouldFinishEvent } from '../add-time/addTime.utils';
+import AddTimeConfirmDialog from '../add-time/AddTimeConfirmDialog';
 import { getPlaybackControlState } from '../playbackControl.utils';
 import TapButton from '../tap-button/TapButton';
 import TimerDisplay from '../timer-display/TimerDisplay';
@@ -24,9 +27,16 @@ import style from './TrackingPlaybackBar.module.scss';
 
 export default function TrackingPlaybackBar() {
   const timer = useTimer();
+  const selectedEventId = useSelectedEventId();
   const [feedUrl, setFeedUrl] = useState<string | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<{ amount: number; eventId: string | null } | null>(null);
 
   const { playback, numEvents, selectedEventIndex } = usePlaybackControl();
+
+  // a confirmation belongs to one event: changes while it is open discard it
+  useEffect(() => {
+    setPendingRemoval(null);
+  }, [selectedEventId, playback]);
 
   const { playback: auxPlayback, direction: auxDirection } = useAuxTimerControl(1);
   const auxTime = useAuxTimerTime(1);
@@ -40,15 +50,25 @@ export default function TrackingPlaybackBar() {
     timerPhase: timer.phase,
   });
 
-  const disableAddTimeWithAmount = disableAddTime || addTimeInMs === 0;
+  // waiting to roll has no running timer yet, so adding time is not meaningful
+  const disableAddTimeWithAmount = disableAddTime || addTimeInMs === 0 || timer.phase === TimerPhase.Pending;
 
   const handleAddTime = (direction: 'add' | 'remove') => {
     if (disableAddTimeWithAmount) return;
     if (direction === 'add') {
       setPlayback.addTime(addTimeInMs);
+    } else if (wouldFinishEvent(timer.current, -1 * addTimeInMs)) {
+      setPendingRemoval({ amount: addTimeInMs, eventId: selectedEventId });
     } else {
       setPlayback.addTime(-1 * addTimeInMs);
     }
+  };
+
+  const confirmRemoval = () => {
+    if (pendingRemoval !== null && pendingRemoval.eventId === selectedEventId) {
+      setPlayback.addTime(-1 * pendingRemoval.amount);
+    }
+    setPendingRemoval(null);
   };
 
   const handleAuxPlayPause = () => {
@@ -195,6 +215,11 @@ export default function TrackingPlaybackBar() {
           {auxDirection === SimpleDirection.CountDown ? <IoArrowDown /> : <IoArrowUp />}
         </TapButton>
       </div>
+      <AddTimeConfirmDialog
+        removal={pendingRemoval?.amount ?? null}
+        onCancel={() => setPendingRemoval(null)}
+        onConfirm={confirmRemoval}
+      />
     </div>
   );
 }

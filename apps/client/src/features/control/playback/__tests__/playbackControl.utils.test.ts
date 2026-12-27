@@ -2,7 +2,12 @@ import { Playback, TimerPhase } from 'ontime-types';
 import { describe, expect, it } from 'vitest';
 
 import { setPlayback } from '../../../../common/hooks/useSocket';
-import { ENDING_SOON_THRESHOLD_MS, PlaybackControlInput, getPlaybackControlState, isEndingSoon } from '../playbackControl.utils';
+import {
+  ENDING_SOON_THRESHOLD_MS,
+  PlaybackControlInput,
+  getPlaybackControlState,
+  isEndingSoon,
+} from '../playbackControl.utils';
 
 function stateFor(overrides: Partial<PlaybackControlInput>) {
   return getPlaybackControlState({
@@ -62,11 +67,11 @@ describe('getPlaybackControlState()', () => {
     expect(state).toMatchObject({ disableGo: true, disableNext: true, disablePrev: true, disableRoll: true });
   });
 
-  it('only allows adding time to a running or paused timer', () => {
+  it('allows adding time to a running, paused or rolling timer', () => {
     expect(stateFor({ playback: Playback.Play, selectedEventIndex: 0 }).disableAddTime).toBe(false);
     expect(stateFor({ playback: Playback.Pause, selectedEventIndex: 0 }).disableAddTime).toBe(false);
+    expect(stateFor({ playback: Playback.Roll, selectedEventIndex: 0 }).disableAddTime).toBe(false);
     expect(stateFor({ playback: Playback.Armed, selectedEventIndex: 0 }).disableAddTime).toBe(true);
-    expect(stateFor({ playback: Playback.Roll, selectedEventIndex: 0 }).disableAddTime).toBe(true);
     expect(stateFor({ playback: Playback.Stop }).disableAddTime).toBe(true);
   });
 });

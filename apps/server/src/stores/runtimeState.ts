@@ -105,6 +105,11 @@ const runtimeState: RuntimeState = {
   _startDayOffset: null,
 };
 
+/** Wraps a wall-clock value into the current day */
+function normaliseTimeOfDay(value: number): TimeOfDay {
+  return (((value % dayInMs) + dayInMs) % dayInMs) as TimeOfDay;
+}
+
 export function getState(): Readonly<RuntimeState> {
   // create a shallow copy of the state
   return {
@@ -492,7 +497,8 @@ export function stop(state: RuntimeState = runtimeState): boolean {
  * Exposes functionality to add user time to the timer externally
  */
 export function addTime(amount: number, epoch: Instant = timeCore.now()) {
-  if (runtimeState.timer.current === null) {
+  // a timer that has not started yet (eg waiting to roll) has no runtime to adjust
+  if (runtimeState.timer.current === null || runtimeState.timer.startedAt === null) {
     return false;
   }
 
@@ -623,7 +629,7 @@ export function update(epoch: Instant = timeCore.now()): UpdateResult {
     }
 
     // account for offset
-    const offsetClock = runtimeState.clock + runtimeState.offset.absolute;
+    const offsetClock = runtimeState.clock - runtimeState.offset.absolute;
     runtimeState.timer.phase = TimerPhase.Pending;
 
     if (hasCrossedMidnight) {
@@ -679,7 +685,12 @@ export function roll(
       runtimeState.eventNow.timeEnd < runtimeState.eventNow.timeStart
         ? runtimeState.eventNow.timeEnd + dayInMs
         : runtimeState.eventNow.timeEnd;
-    runtimeState.timer.expectedFinish = normalisedEndTime;
+    /**
+     * The wall clock runs shifted by any carried offset (eg time added to an earlier event),
+     * so the event starts and ends later by that offset while its nominal schedule is unchanged
+     */
+    const wallStart = normaliseTimeOfDay(runtimeState.eventNow.timeStart + runtimeState.offset.absolute);
+    runtimeState.timer.expectedFinish = normaliseTimeOfDay(normalisedEndTime + runtimeState.offset.absolute);
 
     // account for offset
     const offsetClock = runtimeState.clock - runtimeState.offset.absolute;
@@ -696,13 +707,12 @@ export function roll(
        * If we are starting an event in roll mode
        * we backtrace all the start times to the supposed start time of the event
        */
-      const plannedStart = runtimeState.eventNow.timeStart;
-      runtimeState.timer.startedAt = plannedStart;
+      runtimeState.timer.startedAt = wallStart;
       // reset the secondary timer to cancel any countdowns
       runtimeState.timer.secondaryTimer = null;
 
       if (runtimeState.groupNow !== null && runtimeState.rundown.actualGroupStart === null) {
-        runtimeState.rundown.actualGroupStart = plannedStart;
+        runtimeState.rundown.actualGroupStart = wallStart;
       }
 
       /**
@@ -710,12 +720,12 @@ export function roll(
        * to prevent adding unintended offset
        */
       if (runtimeState.rundown.actualStart === null) {
-        runtimeState.rundown.actualStart = plannedStart;
-        // use plannedStart (not clock) because actualStart is backdated to plannedStart
-        runtimeState._startDayOffset = (findDayOffset(runtimeState.eventNow.timeStart, plannedStart) +
+        runtimeState.rundown.actualStart = wallStart;
+        // use wallStart (not clock) because actualStart is backdated to the time the event conceptually started
+        runtimeState._startDayOffset = (findDayOffset(runtimeState.eventNow.timeStart, wallStart) +
           runtimeState.eventNow.dayOffset) as Day;
         // backdate _startEpoch to when the event conceptually started
-        const timeElapsed = timeCore.elapsedTime(runtimeState.clock, plannedStart as TimeOfDay);
+        const timeElapsed = timeCore.elapsedTime(runtimeState.clock, wallStart);
         runtimeState._startEpoch = timeCore.addDuration(epoch, -timeElapsed as Duration);
         // calculate currentDay from the backdated epoch
         runtimeState.rundown.currentDay =
