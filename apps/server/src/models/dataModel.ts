@@ -32,6 +32,7 @@ const dbModel: DatabaseModel = {
     language: 'en',
     auxTimerNames: ['', '', ''],
     timerFeed: { url: null, enabled: false },
+    autoStart: { enabled: false, time: '09:00' },
   },
   viewSettings: {
     overrideStyles: false,

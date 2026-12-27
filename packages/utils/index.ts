@@ -47,6 +47,7 @@ export {
   secondsInMillis,
 } from './src/date-utils/conversionUtils.js';
 export { isISO8601, isTimeString } from './src/date-utils/isTimeString.js';
+export { isValidAutoStartTime, parseAutoStartTime } from './src/date-utils/autoStart.js';
 export {
   formatFromMillis,
   millisToString,

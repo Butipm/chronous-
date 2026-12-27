@@ -83,6 +83,7 @@ describe('safeMerge', () => {
       language: 'pt',
       auxTimerNames: baseDb.settings.auxTimerNames,
       timerFeed: baseDb.settings.timerFeed,
+      autoStart: baseDb.settings.autoStart,
     });
   });
 

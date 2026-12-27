@@ -344,6 +344,7 @@ export const demoDb: DatabaseModel = {
     language: 'en',
     auxTimerNames: ['', '', ''],
     timerFeed: { url: null, enabled: false },
+    autoStart: { enabled: false, time: '09:00' },
   },
   viewSettings: {
     dangerColor: '#ff7300',

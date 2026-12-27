@@ -1,8 +1,8 @@
 import { body } from 'express-validator';
-import { sanitiseAuxTimerNames } from 'ontime-utils';
+import { isValidAutoStartTime, sanitiseAuxTimerNames } from 'ontime-utils';
 
 import { requestValidationFunction } from '../../middleware/validation.js';
-import { isFeedUrl, isValidTimerFeedShape } from './settings.utils.js';
+import { isFeedUrl, isValidAutoStartSettings, isValidTimerFeedShape } from './settings.utils.js';
 
 /**
  * @description Validates object for POST /ontime/settings/welcomedialog
@@ -45,6 +45,27 @@ export const validateSettings = [
     })
     .custom((timerFeed: unknown) => isValidTimerFeedShape(timerFeed))
     .withMessage('timerFeed must have an http or https url or null, and enabled as a boolean'),
+  body('autoStart')
+    .optional()
+    .isObject()
+    .withMessage('autoStart must be an object')
+    .custom((autoStart: unknown) => isValidAutoStartSettings(autoStart))
+    .withMessage('autoStart must have enabled as a boolean and a 24 hour HH:mm time'),
+
+  requestValidationFunction,
+];
+
+/**
+ * @description Validates object for POST /ontime/settings/auto-start
+ */
+export const validateAutoStart = [
+  body('enabled').isBoolean().withMessage('enabled must be a boolean').toBoolean(),
+  body('time')
+    .isString()
+    .withMessage('time must be a string')
+    .trim()
+    .custom((time: string) => isValidAutoStartTime(time))
+    .withMessage('time must be a 24 hour HH:mm time'),
 
   requestValidationFunction,
 ];

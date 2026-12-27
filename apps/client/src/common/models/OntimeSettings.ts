@@ -8,4 +8,5 @@ export const ontimePlaceholderSettings: Settings = {
   language: 'en',
   auxTimerNames: ['', '', ''],
   timerFeed: { url: null, enabled: false },
+  autoStart: { enabled: false, time: '09:00' },
 };

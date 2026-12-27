@@ -26,6 +26,7 @@ import { compressData } from './middleware/compression.middleware.js';
 import { compressedStatic } from './middleware/staticGZip.js';
 import { clearUploadfolder } from './middleware/upload.js';
 import { endSession, getShowWelcomeDialog, startSession } from './services/app-state-service/appState.service.js';
+import { autoStartService } from './services/auto-start-service/autoStart.service.js';
 import { auxTimerService } from './services/aux-timer-service/auxTimer.service.js';
 import * as messageService from './services/message-service/message.service.js';
 import { initialiseProject } from './services/project-service/project.service.js';
@@ -253,6 +254,8 @@ export const startServer = async (): Promise<{ message: string; serverPort: numb
 
   // apply the restore point if it exists
   runtimeService.init(restorePoint);
+  // arm the daily auto-start after the runtime is ready
+  autoStartService.init();
 
   const nif = getNetworkInterfaces();
   consoleSuccess(`Local: http://localhost:${resultPort}${prefix}/editor`);
@@ -314,6 +317,7 @@ const shutdownTimeout = 4_000; // 4 seconds
  */
 export async function stopServices(exitCode: number): Promise<void> {
   isShuttingDown = true;
+  autoStartService.shutdown();
   runtimeService.shutdown();
 
   // only a crash leaves the session open, recorded first so a failed cleanup cannot turn a stop into a crash

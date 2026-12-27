@@ -1,5 +1,12 @@
 import type { TimeFormat } from './TimeFormat.type.js';
 
+export type AutoStartSettings = {
+  /** Whether the scheduler arms Roll at the configured local time each day */
+  enabled: boolean;
+  /** Local time of day on the host machine, in 24 hour HH:mm form */
+  time: string;
+};
+
 export type TimerFeedSettings = {
   /** Saved address for the shared timer feed. Kept when sharing is turned off */
   url: string | null;
@@ -19,4 +26,5 @@ export type Settings = {
    */
   auxTimerNames: [string, string, string];
   timerFeed: TimerFeedSettings;
+  autoStart: AutoStartSettings;
 };

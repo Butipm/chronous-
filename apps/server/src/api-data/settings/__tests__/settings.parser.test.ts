@@ -18,6 +18,7 @@ describe('parseSettings()', () => {
       language: 'en',
       auxTimerNames: ['', '', ''],
       timerFeed: { url: null, enabled: false },
+      autoStart: { enabled: false, time: '09:00' },
     });
   });
 
@@ -46,6 +47,20 @@ describe('parseSettings()', () => {
       } as unknown as Settings,
     });
     expect(result.timerFeed).toStrictEqual({ url: 'http://localhost:5505/', enabled: false });
+  });
+
+  it('carries a valid auto-start setting through', () => {
+    const result = parseSettings({
+      settings: { version: '1', autoStart: { enabled: true, time: '08:30' } } as unknown as Settings,
+    });
+    expect(result.autoStart).toStrictEqual({ enabled: true, time: '08:30' });
+  });
+
+  it('falls back to a safe auto-start when the saved time is invalid', () => {
+    const result = parseSettings({
+      settings: { version: '1', autoStart: { enabled: true, time: '25:00' } } as unknown as Settings,
+    });
+    expect(result.autoStart).toStrictEqual({ enabled: false, time: '09:00' });
   });
 
   it('drops an unsupported feed address and cannot enable an empty one', () => {

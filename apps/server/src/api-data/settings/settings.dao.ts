@@ -1,11 +1,11 @@
 import { deepEqual } from 'fast-equals';
-import { RefetchKey, type Settings, type TimerFeedSettings } from 'ontime-types';
+import { type AutoStartSettings, RefetchKey, type Settings, type TimerFeedSettings } from 'ontime-types';
 
 import { getDataProvider } from '../../classes/data-provider/DataProvider.js';
 import { auxTimerService } from '../../services/aux-timer-service/auxTimer.service.js';
 import { notifyChange } from '../../services/change-service/change.service.js';
 import * as messageService from '../../services/message-service/message.service.js';
-import { activeFeedUrl, sanitiseTimerFeed } from './settings.utils.js';
+import { activeFeedUrl, sanitiseAutoStart, sanitiseTimerFeed } from './settings.utils.js';
 
 /**
  * Gets the stored settings
@@ -26,6 +26,8 @@ export async function editSettings(newData: Settings): Promise<Settings> {
     version: settings.version,
     timerFeed:
       incoming.timerFeed === undefined ? settings.timerFeed : sanitiseTimerFeed(incoming.timerFeed, settings.timerFeed),
+    autoStart:
+      incoming.autoStart === undefined ? settings.autoStart : sanitiseAutoStart(incoming.autoStart, settings.autoStart),
   };
 
   if (deepEqual(data, settings)) {
@@ -54,4 +56,12 @@ export async function editSettings(newData: Settings): Promise<Settings> {
 export async function editTimerFeed(timerFeed: TimerFeedSettings): Promise<Settings> {
   const settings = getDataProvider().getSettings();
   return editSettings({ ...settings, timerFeed });
+}
+
+/**
+ * Saves whether and when the scheduler arms Roll each day
+ */
+export async function editAutoStart(autoStart: AutoStartSettings): Promise<Settings> {
+  const settings = getDataProvider().getSettings();
+  return editSettings({ ...settings, autoStart });
 }

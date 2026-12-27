@@ -10,7 +10,7 @@ import * as logger from '../../api-data/logs/logs.service.js';
 import { getCurrentRundown } from '../../api-data/rundown/rundown.dao.js';
 import { parseRundowns } from '../../api-data/rundown/rundown.parser.js';
 import { initRundown, mergeCustomFields } from '../../api-data/rundown/rundown.service.js';
-import { activeFeedUrl, sanitiseTimerFeed } from '../../api-data/settings/settings.utils.js';
+import { activeFeedUrl, sanitiseAutoStart, sanitiseTimerFeed } from '../../api-data/settings/settings.utils.js';
 import { getDataProvider, getFileToRead, initPersistence } from '../../classes/data-provider/DataProvider.js';
 import { safeMerge } from '../../classes/data-provider/DataProvider.utils.js';
 import { makeNewProject } from '../../models/dataModel.js';
@@ -365,12 +365,19 @@ export async function patchCurrentProject(data: Partial<DatabaseModel>) {
   // callers list every section, so we only merge when a section has a value
   const patchedSections = withoutUndefinedValues(rest);
   if (patchedSections.settings) {
-    // settings come from an untrusted payload: keep the stored feed when absent and sanitise it when present
-    const storedFeed = getDataProvider().getSettings().timerFeed;
+    // settings come from an untrusted payload: keep stored values when absent and sanitise them when present
+    const storedSettings = getDataProvider().getSettings();
     const incoming = patchedSections.settings as Partial<Settings>;
     patchedSections.settings = {
       ...patchedSections.settings,
-      timerFeed: incoming.timerFeed === undefined ? storedFeed : sanitiseTimerFeed(incoming.timerFeed, storedFeed),
+      timerFeed:
+        incoming.timerFeed === undefined
+          ? storedSettings.timerFeed
+          : sanitiseTimerFeed(incoming.timerFeed, storedSettings.timerFeed),
+      autoStart:
+        incoming.autoStart === undefined
+          ? storedSettings.autoStart
+          : sanitiseAutoStart(incoming.autoStart, storedSettings.autoStart),
     };
   }
   if (!isObjectEmpty(patchedSections)) {

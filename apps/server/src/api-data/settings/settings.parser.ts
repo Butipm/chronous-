@@ -2,7 +2,7 @@ import { DatabaseModel, Settings } from 'ontime-types';
 import { sanitiseAuxTimerNames } from 'ontime-utils';
 
 import { getPartialProject } from '../../models/dataModel.js';
-import { sanitiseTimerFeed } from './settings.utils.js';
+import { sanitiseAutoStart, sanitiseTimerFeed } from './settings.utils.js';
 
 /**
  * Parse settings portion of a project file
@@ -26,5 +26,6 @@ export function parseSettings(data: Partial<DatabaseModel>): Settings {
     language: data.settings.language ?? defaultSettings.language,
     auxTimerNames: sanitiseAuxTimerNames(data.settings.auxTimerNames),
     timerFeed: sanitiseTimerFeed(data.settings.timerFeed, defaultSettings.timerFeed),
+    autoStart: sanitiseAutoStart(data.settings.autoStart, defaultSettings.autoStart),
   };
 }

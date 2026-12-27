@@ -8,6 +8,7 @@ import { useAuxTimersActive, usePlaybackControl } from '../../../common/hooks/us
 import { useTimerFeed } from '../../../common/hooks/useTimerFeed';
 import useAppSettingsNavigation from '../../app-settings/useAppSettingsNavigation';
 import AddTime from './add-time/AddTime';
+import AutoStartIndicator from './auto-start/AutoStartIndicator';
 import { AuxTimer } from './aux-timer/AuxTimer';
 import CustomTimersList from './custom-timer/CustomTimersList';
 import PlaybackButtons from './playback-buttons/PlaybackButtons';
@@ -34,6 +35,7 @@ export default function PlaybackControl() {
         selectedEventIndex={data.selectedEventIndex}
         timerPhase={data.timerPhase}
       />
+      <AutoStartIndicator />
       <div className={style.auxHeader}>
         <span className={style.label}>Feed preview</span>
         <UrlFeedOverlay

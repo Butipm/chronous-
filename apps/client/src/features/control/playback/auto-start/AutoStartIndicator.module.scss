@@ -1,0 +1,16 @@
+.autoStart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.5rem;
+  font-size: $inner-section-text-size;
+  color: $label-gray;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.warning {
+  color: $warning-orange;
+}

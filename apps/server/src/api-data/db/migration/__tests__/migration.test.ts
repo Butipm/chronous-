@@ -186,6 +186,7 @@ describe('v3 to v4', () => {
       language: 'en',
       auxTimerNames: ['', '', ''],
       timerFeed: { url: null, enabled: false },
+      autoStart: { enabled: false, time: '09:00' },
     };
     const newSettings = v3.migrateSettings(oldDb);
     expect(newSettings).toEqual(expectSettings);

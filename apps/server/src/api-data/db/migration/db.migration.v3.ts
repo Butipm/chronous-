@@ -83,6 +83,7 @@ export function migrateSettings(jsonData: object): (Settings & { serverPort: num
       language,
       auxTimerNames: ['', '', ''],
       timerFeed: { url: null, enabled: false },
+      autoStart: { enabled: false, time: '09:00' },
     };
   }
 }

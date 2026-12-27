@@ -1,5 +1,6 @@
 import { useDisclosure } from '@mantine/hooks';
 import { Settings } from 'ontime-types';
+import { isValidAutoStartTime } from 'ontime-utils';
 import { lazy, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -7,7 +8,9 @@ import { postSettings } from '../../../../common/api/settings';
 import { maybeAxiosError } from '../../../../common/api/utils';
 import Button from '../../../../common/components/buttons/Button';
 import Info from '../../../../common/components/info/Info';
+import Input from '../../../../common/components/input/input/Input';
 import Select from '../../../../common/components/select/Select';
+import Switch from '../../../../common/components/switch/Switch';
 import useSettings from '../../../../common/hooks-query/useSettings';
 import { preventEscape } from '../../../../common/utils/keyEvent';
 import * as Panel from '../../panel-utils/PanelUtils';
@@ -22,6 +25,7 @@ export default function GeneralSettings() {
     register,
     reset,
     setError,
+    clearErrors,
     watch,
     setValue,
     formState: { isSubmitting, isDirty, isValid, errors },
@@ -43,6 +47,11 @@ export default function GeneralSettings() {
   }, [data, reset]);
 
   const onSubmit = async (formData: Settings) => {
+    if (!isValidAutoStartTime(formData.autoStart?.time ?? '')) {
+      setError('autoStart.time', { message: 'Enter a valid HH:mm time' });
+      return;
+    }
+
     try {
       await postSettings(formData);
     } catch (error) {
@@ -157,6 +166,34 @@ export default function GeneralSettings() {
                   ]}
                 />
                 <Button onClick={handler.open}>Edit custom translation</Button>
+              </Panel.ListItem>
+              <Panel.ListItem>
+                <Panel.Field
+                  title='Auto-start'
+                  description='Arm Roll at this local time on the host machine each day'
+                  error={errors.autoStart?.time?.message}
+                />
+                <Panel.InlineElements>
+                  <Switch
+                    size='large'
+                    checked={watch('autoStart.enabled')}
+                    onCheckedChange={(checked) =>
+                      setValue('autoStart.enabled', checked, { shouldDirty: true, shouldValidate: true })
+                    }
+                    disabled={disableInputs}
+                    aria-label='Enable auto-start'
+                  />
+                  <Input
+                    type='time'
+                    value={watch('autoStart.time')}
+                    onChange={(event) => {
+                      setValue('autoStart.time', event.target.value, { shouldDirty: true });
+                      if (errors.autoStart?.time) clearErrors('autoStart.time');
+                    }}
+                    disabled={disableInputs}
+                    aria-label='Auto-start time'
+                  />
+                </Panel.InlineElements>
               </Panel.ListItem>
             </Panel.ListGroup>
           </Panel.Section>

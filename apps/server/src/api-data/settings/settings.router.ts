@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Request, Response, Router } from 'express';
 import { matchedData } from 'express-validator';
-import { ErrorResponse, PortInfo, Settings, TimerFeedSettings } from 'ontime-types';
+import { AutoStartSettings, ErrorResponse, PortInfo, Settings, TimerFeedSettings } from 'ontime-types';
 import { getErrorMessage, obfuscate } from 'ontime-utils';
 
 import { portManager } from '../../classes/port-manager/PortManager.js';
@@ -9,6 +9,7 @@ import * as appState from '../../services/app-state-service/appState.service.js'
 import * as settingsDao from './settings.dao.js';
 import { normaliseFeedUrl } from './settings.utils.js';
 import {
+  validateAutoStart,
   validateSettings,
   validateTimerFeed,
   validateWelcomeDialog,
@@ -55,6 +56,17 @@ router.post('/timer-feed', validateTimerFeed, async (req: Request, res: Response
       enabled: enabled && savedUrl !== null,
     };
     const data = await settingsDao.editTimerFeed(timerFeed);
+    res.status(200).json(data);
+  } catch (error) {
+    const message = getErrorMessage(error);
+    res.status(400).json({ message });
+  }
+});
+
+router.post('/auto-start', validateAutoStart, async (req: Request, res: Response<Settings | ErrorResponse>) => {
+  try {
+    const { enabled, time } = matchedData<AutoStartSettings>(req);
+    const data = await settingsDao.editAutoStart({ enabled, time });
     res.status(200).json(data);
   } catch (error) {
     const message = getErrorMessage(error);
