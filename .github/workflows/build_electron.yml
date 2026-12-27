@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   build_macos:
-    runs-on: macOS-26
+    # x64 runner: the macOS-26 arm64 pool is capacity-constrained and jobs
+    # were cancelled before being acquired. electron-builder cross-builds
+    # both arm64 and x64 DMGs from here.
+    runs-on: macos-15-intel
 
     steps:
       - uses: actions/checkout@v6
