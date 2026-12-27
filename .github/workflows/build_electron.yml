@@ -50,7 +50,20 @@ jobs:
           # this - confirmed via CI logs that the crash happens before that check is even
           # reached. Omitting the env vars avoids the empty-string problem at its source.
           CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: pnpm dist-mac --env-mode=loose
+        run: |
+          # dmgbuild occasionally fails to detach its temporary volume because
+          # Spotlight/Finder still holds it (hdiutil "Resource busy"). Retry the
+          # packaging up to three times before failing the job.
+          for attempt in 1 2 3; do
+            if pnpm dist-mac --env-mode=loose; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::macOS build failed on attempt $attempt; retrying in 15s"
+              sleep 15
+            fi
+          done
+          exit 1
         timeout-minutes: 60
 
       - name: Upload macOS build artifacts
