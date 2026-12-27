@@ -58,7 +58,9 @@ jobs:
           path: |
             ./apps/electron/dist/chronous-macOS-x64.dmg
             ./apps/electron/dist/chronous-macOS-arm64.dmg
-          retention-days: 180
+          # GitHub caps public-repo Actions artifacts at 90 days.
+          # Durable installers are attached to GitHub Releases by the Release step below.
+          retention-days: 90
 
       - name: Release
         uses: softprops/action-gh-release@v3
@@ -97,7 +99,9 @@ jobs:
           path: |
             ./apps/electron/dist/chronous-win-x64.exe
             ./apps/electron/dist/chronous-win-arm64.exe
-          retention-days: 180
+          # GitHub caps public-repo Actions artifacts at 90 days.
+          # Durable installers are attached to GitHub Releases by the Release step below.
+          retention-days: 90
 
       - name: Release
         uses: softprops/action-gh-release@v3
@@ -137,7 +141,9 @@ jobs:
             ./apps/electron/dist/chronous-linux-x86_64.AppImage
             ./apps/electron/dist/chronous-linux-arm64.AppImage
             ./apps/electron/dist/chronous-linux-armv7l.AppImage
-          retention-days: 180
+          # GitHub caps public-repo Actions artifacts at 90 days.
+          # Durable installers are attached to GitHub Releases by the Release step below.
+          retention-days: 90
 
       - name: Release
         uses: softprops/action-gh-release@v3
