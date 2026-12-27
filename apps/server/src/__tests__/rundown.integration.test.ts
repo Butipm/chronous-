@@ -120,7 +120,12 @@ describe('rundown editing', { timeout: 15_000 }, () => {
       timeStart: firstEnd + 45 * 60_000,
       timeEnd: firstEnd + 75 * 60_000,
     });
-    expect(event(afterEdit, gapped.id)).toMatchObject({ timeStart: 13 * HOUR, timeEnd: 13.5 * HOUR });
+    // the intentional gap is preserved while the unlinked event moves with the edited end
+    expect(event(afterEdit, gapped.id)).toMatchObject({
+      timeStart: 13.25 * HOUR,
+      timeEnd: 13.75 * HOUR,
+      linkStart: false,
+    });
 
     // an explicit opt-out stays unlinked even when no start is given
     const unlinked = (

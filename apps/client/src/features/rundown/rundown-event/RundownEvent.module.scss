@@ -177,6 +177,13 @@ $skip-opacity: 0.2;
   align-items: center;
   justify-content: space-between;
 
+  .titleMeta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
   .warningMeta {
     font-size: 1rem;
     color: $orange-500;

@@ -83,6 +83,7 @@ export default function AddTime(props: AddTimeProps) {
             disabled={doDisableCustomButtons}
             className={style.tallButtons}
             aria-label='Remove custom time'
+            title='Remove the custom time from the current event (carried to following events)'
           >
             <IoRemove />
           </TapButton>
@@ -91,21 +92,27 @@ export default function AddTime(props: AddTimeProps) {
             disabled={doDisableCustomButtons}
             className={style.tallButtons}
             aria-label='Add custom time'
+            title='Add the custom time to the current event (carried to following events)'
           >
             <IoAdd />
           </TapButton>
         </div>
         <div className={style.quickButtons}>
-          {QUICK_CHANGES.map(({ label, amount }) => (
-            <TapButton
-              key={label}
-              onClick={() => requestAddTime(amount)}
-              disabled={!canAdjustTimer}
-              className={style.quickButton}
-            >
-              {label}
-            </TapButton>
-          ))}
+          {QUICK_CHANGES.map(({ label, amount }) => {
+            const minutes = Math.abs(amount / MILLIS_PER_MINUTE);
+            const action = amount > 0 ? 'Add' : 'Remove';
+            return (
+              <TapButton
+                key={label}
+                onClick={() => requestAddTime(amount)}
+                disabled={!canAdjustTimer}
+                className={style.quickButton}
+                title={`${action} ${minutes} min ${amount > 0 ? 'to' : 'from'} the current event (carried to following events)`}
+              >
+                {label}
+              </TapButton>
+            );
+          })}
         </div>
       </div>
       <AddTimeConfirmDialog

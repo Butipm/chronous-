@@ -54,7 +54,7 @@ import {
 } from '../api/rundown';
 import { logAxiosError } from '../api/utils';
 import { useEditorSettings } from '../stores/editorSettings';
-import { isStaleRundown, patchEntry } from './entryAction.utils';
+import { isStaleRundown, patchRundownEntry } from './entryAction.utils';
 
 export type EventOptions = Partial<{
   // options of any new entries (event / delay / group)
@@ -351,18 +351,10 @@ export function useEntryActions(scopedRundownId: string) {
       const eventId = newEvent.id;
 
       if (previousData && eventId) {
-        // optimistically update object
-        const newRundown = { ...previousData.entries };
-        const previousEntry = newRundown[eventId];
-        if (previousEntry) {
-          newRundown[eventId] = patchEntry(previousEntry, newEvent);
-        }
+        // optimistically update object, including derived times and linked followers
+        const patchedRundown = patchRundownEntry(previousData, newEvent);
         queryClient.setQueryData<Rundown>(queryKey, {
-          id: previousData.id,
-          title: previousData.title,
-          order: previousData.order,
-          flatOrder: previousData.flatOrder,
-          entries: newRundown,
+          ...patchedRundown,
           revision: -1,
         });
       }
@@ -535,24 +527,14 @@ export function useEntryActions(scopedRundownId: string) {
       const previousRundown = queryClient.getQueryData<Rundown>(queryKey);
 
       if (previousRundown) {
-        const eventIds = new Set(data.ids);
-        const newRundown = { ...previousRundown.entries };
-
-        eventIds.forEach((eventId) => {
-          if (Object.hasOwn(newRundown, eventId)) {
-            const event = newRundown[eventId];
-            if (isOntimeEvent(event)) {
-              newRundown[eventId] = patchEntry(event, data.data);
-            }
+        let patchedRundown = previousRundown;
+        for (const eventId of data.ids) {
+          if (isOntimeEvent(patchedRundown.entries[eventId])) {
+            patchedRundown = patchRundownEntry(patchedRundown, { ...data.data, id: eventId });
           }
-        });
-
+        }
         queryClient.setQueryData<Rundown>(queryKey, {
-          id: previousRundown.id,
-          title: previousRundown.title,
-          order: previousRundown.order,
-          flatOrder: previousRundown.flatOrder,
-          entries: newRundown,
+          ...patchedRundown,
           revision: -1,
         });
       }

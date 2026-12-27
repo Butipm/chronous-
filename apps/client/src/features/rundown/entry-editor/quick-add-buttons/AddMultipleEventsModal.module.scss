@@ -29,6 +29,13 @@
   color: $label-gray;
 }
 
+.tip {
+  margin: 0;
+  color: $label-gray;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
 .grid {
   display: flex;
   flex-direction: column;
@@ -38,7 +45,7 @@
 .headerRow,
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 110px 110px minmax(0, 1.5fr) auto;
+  grid-template-columns: minmax(0, 2fr) 110px 110px 110px minmax(0, 1.5fr) auto;
   gap: 0.4rem;
   align-items: center;
 }
@@ -52,6 +59,19 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+.endValue {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-inline: 0.5em;
+  border-radius: $component-border-radius-md;
+  background-color: $gray-1200;
+  color: $gray-200;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .rowActions {

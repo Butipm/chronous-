@@ -22,6 +22,7 @@ import {
   OntimeGroup,
   PatchWithId,
   Rundown,
+  TimeOfDay,
   isOntimeEvent,
   isOntimeGroup,
   isPlayableEvent,
@@ -30,6 +31,7 @@ import {
   addToRundown,
   createGroup,
   customFieldLabelToKey,
+  dayInMs,
   getInsertAfterId,
   insertAtIndex,
   swapEventData,
@@ -797,4 +799,153 @@ export function processRundown(
   }
 
   return getMetadata();
+}
+
+function normaliseTimeOfDay(value: number): TimeOfDay {
+  return (((value % dayInMs) + dayInMs) % dayInMs) as TimeOfDay;
+}
+
+/** Writes a snapshot of the loaded rundown to storage in order, without blocking the caller */
+let persistQueue: Promise<unknown> = Promise.resolve();
+
+function persistLoadedRundownSnapshot(): void {
+  const snapshot = cloneRundown(cachedRundown);
+  persistQueue = persistQueue
+    .then(() => getDataProvider().setRundown(snapshot.id, snapshot))
+    .catch(() => {
+      consoleError('Failed to persist schedule changes');
+    });
+}
+
+/**
+ * Processes a mutated loaded rundown into the cache synchronously and queues its persistence
+ */
+function applyProcessedRundownToCache(rundown: Rundown): number {
+  cachedRundown.revision = cachedRundown.revision + 1;
+  cachedRundown.title = rundown.title;
+  const processedData = processRundown(rundown, projectCustomFields, { mutate: true });
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- we are not interested in the iteration data
+  const { previousEvent, latestEvent, previousEntry, entries, order, ...metadata } = processedData;
+  cachedRundown.entries = entries;
+  cachedRundown.order = order;
+  cachedRundown.flatOrder = metadata.flatEntryOrder;
+  rundownMetadata = metadata;
+  persistLoadedRundownSnapshot();
+  return cachedRundown.revision;
+}
+
+/**
+ * Shifts an event and every event after it so that the event starts at targetTimeOfDay,
+ * leaving earlier events untouched. Linked events are recalculated by the normal processing.
+ * If the event was linked to the event before it, that link is broken because its aligned
+ * start no longer matches the untouched previous event.
+ * The cache is updated synchronously so playback can start immediately; the store write finishes in the background.
+ */
+export function alignRundownFromEvent(
+  eventId: EntryId,
+  targetTimeOfDay: number,
+): { aligned: boolean; revision: number } {
+  const rundown = cloneRundown(cachedRundown);
+  const target = rundown.entries[eventId];
+  const startIndex = rundown.flatOrder.indexOf(eventId);
+  if (!target || !isOntimeEvent(target) || startIndex === -1) {
+    return { aligned: false, revision: cachedRundown.revision };
+  }
+
+  let changed = false;
+  let cursorEnd = targetTimeOfDay;
+  let lastPlayableEnd = targetTimeOfDay;
+
+  for (let index = startIndex; index < rundown.flatOrder.length; index++) {
+    const entry = rundown.entries[rundown.flatOrder[index]];
+    if (!entry || !isOntimeEvent(entry)) {
+      continue;
+    }
+
+    // the played event starts at the given time; following events are laid out live
+    // from the previous end, preserving their durations
+    const desiredStart = index === startIndex ? targetTimeOfDay : entry.linkStart ? lastPlayableEnd : cursorEnd;
+    const desiredEnd = normaliseTimeOfDay(desiredStart + Math.max(0, entry.duration));
+    const shouldUnlink = index === startIndex && entry.linkStart;
+    if (entry.timeStart !== desiredStart || entry.timeEnd !== desiredEnd || shouldUnlink) {
+      const { didInvalidate } = rundownMutation.edit(rundown, {
+        id: entry.id,
+        timeStart: desiredStart as TimeOfDay,
+        timeEnd: desiredEnd,
+        timeStrategy: entry.timeStrategy,
+        ...(shouldUnlink ? { linkStart: false } : {}),
+      });
+      changed = changed || didInvalidate;
+    }
+
+    cursorEnd = desiredEnd;
+    if (isPlayableEvent(entry)) {
+      lastPlayableEnd = desiredEnd;
+    }
+  }
+
+  if (!changed) {
+    return { aligned: false, revision: cachedRundown.revision };
+  }
+
+  const revision = applyProcessedRundownToCache(rundown);
+  return { aligned: true, revision };
+}
+
+/**
+ * Changes the duration of an event by durationDelta and shifts every event after it by the same
+ * amount, preserving gaps, durations and links. The event's start stays put; the applied change
+ * is clamped so its duration never goes below zero. Earlier events are left untouched.
+ */
+export function adjustRundownDurationFromEvent(
+  eventId: EntryId,
+  durationDelta: number,
+): { changed: boolean; revision: number; appliedDelta: number } {
+  const rundown = cloneRundown(cachedRundown);
+  const target = rundown.entries[eventId];
+  const startIndex = rundown.flatOrder.indexOf(eventId);
+  if (!target || !isOntimeEvent(target) || startIndex === -1) {
+    return { changed: false, revision: cachedRundown.revision, appliedDelta: 0 };
+  }
+
+  const currentDuration = Math.max(0, target.duration);
+  const appliedDelta = durationDelta < 0 ? Math.max(durationDelta, -currentDuration) : durationDelta;
+  if (appliedDelta === 0) {
+    return { changed: false, revision: cachedRundown.revision, appliedDelta: 0 };
+  }
+
+  const nextDuration = currentDuration + appliedDelta;
+  let changed = false;
+  {
+    const { didInvalidate } = rundownMutation.edit(rundown, {
+      id: target.id,
+      timeStart: target.timeStart,
+      timeEnd: normaliseTimeOfDay(target.timeStart + nextDuration),
+      duration: nextDuration,
+      timeStrategy: target.timeStrategy,
+    });
+    changed = changed || didInvalidate;
+  }
+
+  for (let index = startIndex + 1; index < rundown.flatOrder.length; index++) {
+    const entry = rundown.entries[rundown.flatOrder[index]];
+    if (!entry || !isOntimeEvent(entry)) {
+      continue;
+    }
+    const patch: PatchWithId<OntimeEvent> = {
+      id: entry.id,
+      timeStart: normaliseTimeOfDay(entry.timeStart + appliedDelta),
+      timeEnd: normaliseTimeOfDay(entry.timeEnd + appliedDelta),
+      timeStrategy: entry.timeStrategy,
+    };
+    const { didInvalidate } = rundownMutation.edit(rundown, patch);
+    changed = changed || didInvalidate;
+  }
+
+  if (!changed) {
+    return { changed: false, revision: cachedRundown.revision, appliedDelta };
+  }
+
+  const revision = applyProcessedRundownToCache(rundown);
+  return { changed: true, revision, appliedDelta };
 }

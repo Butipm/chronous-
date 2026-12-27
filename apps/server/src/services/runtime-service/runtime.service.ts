@@ -1,5 +1,6 @@
 import { deepEqual } from 'fast-equals';
 import {
+  Duration,
   EndAction,
   EntryId,
   Instant,
@@ -22,6 +23,8 @@ import { triggerAutomations } from '../../api-data/automation/automation.service
 import * as logger from '../../api-data/logs/logs.service.js';
 import { triggerReportEntry } from '../../api-data/report/report.service.js';
 import {
+  adjustRundownDurationFromEvent,
+  alignRundownFromEvent,
   getCurrentRundown,
   getCurrentRundownId,
   getEntryWithId,
@@ -33,7 +36,7 @@ import { timerConfig } from '../../setup/config.js';
 import { eventStore } from '../../stores/EventStore.js';
 import * as runtimeState from '../../stores/runtimeState.js';
 import type { RuntimeState } from '../../stores/runtimeState.js';
-import { type Change, onChange } from '../change-service/change.service.js';
+import { type Change, notifyChange, onChange } from '../change-service/change.service.js';
 import { restoreService } from '../restore-service/restore.service.js';
 import type { RestorePoint } from '../restore-service/restore.types.js';
 import {
@@ -505,7 +508,21 @@ class RuntimeService {
       return false;
     }
 
-    const didStart = runtimeState.start(undefined, at);
+    const startEpoch = at ?? timeCore.now();
+    const isStartingFresh =
+      at === undefined &&
+      (previousState.timer.playback === Playback.Stop || previousState.timer.playback === Playback.Armed);
+    const startEventId = previousState.eventNow?.id;
+    if (isStartingFresh && startEventId) {
+      // move the played event and the rest of the schedule to the computer's current time,
+      // leaving the events before it untouched; resumed playback keeps its schedule
+      const alignment = alignRundownFromEvent(startEventId, timeCore.toTimeOfDay(startEpoch));
+      if (alignment.aligned) {
+        notifyChange(RefetchKey.Rundown, alignment.revision, getCurrentRundownId());
+      }
+    }
+
+    const didStart = runtimeState.start(undefined, startEpoch);
     const newState = runtimeState.getState();
     logger.info(LogOrigin.Playback, 'Playback changed', { state: newState.timer.playback });
 
@@ -725,11 +742,26 @@ class RuntimeService {
    */
   @broadcastResult
   public addTime(time: number) {
-    if (runtimeState.addTime(time)) {
-      logger.info(LogOrigin.Playback, 'Time adjusted', {
-        by: `${time > 0 ? '+' : '-'}${millisToString(Math.abs(time))}`,
-      });
+    if (!runtimeState.addTime(time)) {
+      return;
     }
+    logger.info(LogOrigin.Playback, 'Time adjusted', {
+      by: `${time > 0 ? '+' : '-'}${millisToString(Math.abs(time))}`,
+    });
+
+    const startEventId = runtimeState.getState().eventNow?.id;
+    if (!startEventId) {
+      return;
+    }
+
+    // apply the adjustment to the stored schedule from the running event onwards,
+    // then take the baked amount out of the runtime added time so nothing is counted twice
+    const { changed, revision, appliedDelta } = adjustRundownDurationFromEvent(startEventId, time);
+    if (!changed) {
+      return;
+    }
+    runtimeState.moveAddedTimeToSchedule(appliedDelta as Duration);
+    notifyChange(RefetchKey.Rundown, revision, getCurrentRundownId());
   }
 }
 

@@ -18,6 +18,7 @@ import { AppMode } from '../../../ontimeConfig';
 import TitleEditor from '../common/TitleEditor';
 import TimeInputFlow from '../time-input-flow/TimeInputFlow';
 import { useEditorFollowMode } from '../useEditorFollowMode';
+import EventActualFinish from './composite/EventActualFinish';
 import RundownEventChip from './composite/RundownEventChip';
 import EventBlockPlayback from './composite/RundownEventPlayback';
 import EventBlockProgressBar from './composite/RundownEventProgressBar';
@@ -119,8 +120,11 @@ function RundownEventInner({
       </div>
       <div className={style.titleSection}>
         <TitleEditor title={title} entryId={eventId} placeholder='Event title' className={style.eventTitle} />
-        {isNext && <span className={style.warningMeta}>UP NEXT</span>}
-        {!isNext && countToEnd && <span className={style.warningMeta}>COUNT TO END</span>}
+        <div className={style.titleMeta}>
+          <EventActualFinish id={eventId} loaded={loaded} isPast={isPast} />
+          {isNext && <span className={style.warningMeta}>UP NEXT</span>}
+          {!isNext && countToEnd && <span className={style.warningMeta}>COUNT TO END</span>}
+        </div>
       </div>
       <EventBlockPlayback
         eventId={eventId}

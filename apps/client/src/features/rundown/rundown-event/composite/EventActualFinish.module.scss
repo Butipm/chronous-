@@ -1,0 +1,23 @@
+.actualFinish {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: calc(1rem - 3px);
+  font-weight: 600;
+  color: $label-gray;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.label {
+  font-weight: 400;
+  color: $gray-500;
+}
+
+.overtime {
+  color: $warning-orange;
+
+  .label {
+    color: inherit;
+  }
+}

@@ -170,7 +170,7 @@ export default function GeneralSettings() {
               <Panel.ListItem>
                 <Panel.Field
                   title='Auto-start'
-                  description='Arm Roll at this local time on the host machine each day'
+                  description='Rolls the rundown once a day at this local time (host clock) when playback is stopped and there are playable events. The first event should start at this time.'
                   error={errors.autoStart?.time?.message}
                 />
                 <Panel.InlineElements>

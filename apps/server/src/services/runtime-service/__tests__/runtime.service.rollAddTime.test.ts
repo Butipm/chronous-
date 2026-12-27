@@ -2,6 +2,7 @@ import { EndAction, Playback, type PlayableEvent, TimerPhase } from 'ontime-type
 import { MILLIS_PER_MINUTE } from 'ontime-utils';
 
 import { makeOntimeEvent, makeRundown } from '../../../api-data/rundown/__mocks__/rundown.mocks.js';
+import { getCurrentRundown } from '../../../api-data/rundown/rundown.dao.js';
 import { initRundown } from '../../../api-data/rundown/rundown.service.js';
 import { timerConfig } from '../../../setup/config.js';
 import * as runtimeState from '../../../stores/runtimeState.js';
@@ -25,12 +26,13 @@ vi.mock('../../../api-data/report/report.service.js', () => ({ triggerReportEntr
 const interval = timerConfig.updateRate;
 
 function event(id: string, timeStart: number, timeEnd: number): PlayableEvent {
+  const duration = (timeEnd - timeStart + 86_400_000) % 86_400_000;
   return makeOntimeEvent({
     id,
     cue: id,
     timeStart,
     timeEnd,
-    duration: timeEnd - timeStart,
+    duration,
     endAction: EndAction.None,
   }) as PlayableEvent;
 }
@@ -66,8 +68,13 @@ describe('runtime service roll with added time', () => {
     });
 
     runtimeService.addTime(MILLIS_PER_MINUTE);
-    expect(runtimeState.getState().offset.absolute).toBe(MILLIS_PER_MINUTE);
+    // the added time is written into the schedule from the running event onwards
+    expect(runtimeState.getState().offset.absolute).toBe(0);
+    expect(runtimeState.getState().timer.addedTime).toBe(0);
     expect(runtimeState.getState().timer.expectedFinish).toBe(90_000);
+    const aligned = getCurrentRundown();
+    expect(aligned.entries.first).toMatchObject({ timeStart: 0, timeEnd: 90_000, duration: 90_000 });
+    expect(aligned.entries.second).toMatchObject({ timeStart: 90_000, timeEnd: 120_000, duration: 30_000 });
 
     // the delayed first event ends at 00:01:30 and the second starts at its shifted time
     vi.advanceTimersByTime(85_000 + interval);
@@ -76,7 +83,7 @@ describe('runtime service roll with added time', () => {
     expect(state.timer.playback).toBe(Playback.Roll);
     expect(state.timer.startedAt).toBe(90_000);
     expect(state.timer.duration).toBe(30_000);
-    expect(state.offset.absolute).toBe(MILLIS_PER_MINUTE);
+    expect(state.offset.absolute).toBe(0);
     // the second event runs its full duration, shifted a minute later than planned
     expect(state.timer.current).toBeGreaterThan(30_000 - 2 * interval);
     expect(state.timer.current).toBeLessThanOrEqual(30_000 + interval);
@@ -112,6 +119,10 @@ describe('runtime service roll with added time', () => {
 
     runtimeService.addTime(MILLIS_PER_MINUTE);
     expect(runtimeState.getState().timer.expectedFinish).toBe(70_000); // 00:01:10
+    expect(runtimeState.getState().timer.addedTime).toBe(0);
+    const adjusted = getCurrentRundown();
+    expect(adjusted.entries.first).toMatchObject({ timeStart: 86_380_000, timeEnd: 70_000, duration: 90_000 });
+    expect(adjusted.entries.second).toMatchObject({ timeStart: 70_000, timeEnd: 100_000, duration: 30_000 });
 
     // the delayed first event ends at 00:01:10 and the second starts then
     vi.advanceTimersByTime(80_000 + interval);
@@ -120,7 +131,7 @@ describe('runtime service roll with added time', () => {
     expect(state.timer.playback).toBe(Playback.Roll);
     expect(state.timer.startedAt).toBe(70_000); // 00:01:10
     expect(state.timer.expectedFinish).toBe(100_000); // 00:01:40
-    expect(state.offset.absolute).toBe(MILLIS_PER_MINUTE);
+    expect(state.offset.absolute).toBe(0);
     expect(state.offset.expectedRundownEnd).toBe(100_000);
     expect(state.timer.current).toBeGreaterThan(30_000 - 2 * interval);
     expect(state.timer.current).toBeLessThanOrEqual(30_000 + interval);

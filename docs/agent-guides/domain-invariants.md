@@ -45,12 +45,21 @@ When relevant, cover interactions among:
 
 Additional timer rules:
 
-- Stored event times are the planned schedule; expected (live) times derive from runtime offset and added
-  time and are never written back to entries.
-- Roll carries an offset from delays or added time into following events by shifting their wall start and
-  expected finish; waiting-to-roll resolves against the same offset frame.
+- Stored event times are the planned schedule; expected (live) times derive from the runtime offset and
+  are never written back to entries.
+- Editing an event so its stored end moves shifts every event after it by the same amount, preserving
+  gaps and durations even when those events hold their own start times; linked events still resolve
+  from the previous event's end.
+- Added time on the running event is written into the schedule from that event onwards: its end and
+  duration change, following events shift by the same amount preserving gaps, earlier events stay
+  untouched, and runtime added time keeps only what could not fit in a non-negative duration.
+- Roll carries a delay offset (and any un-baked added time) into following events by shifting their wall
+  start and expected finish; waiting-to-roll resolves against the same offset frame.
 - Daily auto-start only rolls from stopped playback with playable events; active playback and armed events
   are left untouched, and a missed occurrence does not run late.
+- Starting playback fresh on an event aligns that event to the computer's current time and lays out
+  every event after it sequentially from the running end, preserving durations; earlier events stay
+  untouched, a linked played event is unlinked, and resumed playback or Roll do not re-align.
 
 Pass time/state explicitly to keep rules deterministic and unit-testable.
 

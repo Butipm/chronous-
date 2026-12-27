@@ -39,11 +39,14 @@ describe('HTTP integration API', () => {
     expect(state.timer.playback).toBe(Playback.Armed);
 
     await action('/start');
-    expect((await poll()).timer.playback).toBe(Playback.Play);
+    const beforeAddTime = await poll();
+    expect(beforeAddTime.timer.playback).toBe(Playback.Play);
 
     await action('/addtime/add/60000');
     state = await poll();
-    expect(state.timer.addedTime).toBe(60000);
+    // added time is written into the schedule, so it is no longer carried as runtime added time
+    expect(state.timer.addedTime).toBe(0);
+    expect(state.timer.duration).toBe((beforeAddTime.timer.duration ?? 0) + 60000);
 
     await action('/pause');
     expect((await poll()).timer.playback).toBe(Playback.Pause);

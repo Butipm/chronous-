@@ -32,7 +32,7 @@ export default function EmptyRundown({ handleAddNew, onAddMultiple, className }:
             </>
           )}
           {onAddMultiple && (
-            <Button onClick={onAddMultiple} variant='primary' size='large'>
+            <Button onClick={onAddMultiple} variant='primary' size='large' title='Add several events at once'>
               <IoAdd />
               Add multiple
             </Button>

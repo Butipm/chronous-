@@ -14,16 +14,19 @@ import Dialog from '../../../../common/components/dialog/Dialog';
 import Input from '../../../../common/components/input/input/Input';
 import Modal from '../../../../common/components/modal/Modal';
 import Switch from '../../../../common/components/switch/Switch';
+import InfoTooltip from '../../../../common/components/tooltip/InfoTooltip';
 import { useEntryActionsContext } from '../../../../common/context/EntryActionsContext';
 import useRundown from '../../../../common/hooks-query/useRundown';
 import useSettings from '../../../../common/hooks-query/useSettings';
 import {
+  applyDraftRowEdit,
   buildBulkPayload,
   DraftRow,
   DraftRowColumn,
   formatTimeInput,
   getFirstEventStart,
   getLastEventEnd,
+  getRowEnd,
   isDraftRowEmpty,
   parseTimeInput,
   syncLinkedStarts,
@@ -33,10 +36,22 @@ import style from './AddMultipleEventsModal.module.scss';
 
 const COLUMNS: DraftRowColumn[] = ['title', 'duration', 'start', 'note'];
 
-const COLUMN_LABELS: Record<DraftRowColumn, string> = {
+type TableColumn = DraftRowColumn | 'end';
+
+const TABLE_COLUMNS: TableColumn[] = ['title', 'duration', 'start', 'end', 'note'];
+
+const COLUMN_LABELS: Record<TableColumn, string> = {
   title: 'Title',
   duration: 'Duration',
   start: 'Start',
+  end: 'End',
+  note: 'Note',
+};
+
+const COLUMN_PLACEHOLDERS: Record<DraftRowColumn, string> = {
+  title: 'Title',
+  duration: 'HH:mm:ss',
+  start: 'HH:mm:ss',
   note: 'Note',
 };
 
@@ -123,7 +138,7 @@ export default function AddMultipleEventsModal({ isOpen, onClose }: AddMultipleE
   };
 
   const updateRow = (id: string, patch: Partial<DraftRow>) => {
-    updateRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    setRows((current) => applyDraftRowEdit(current, id, patch, baseStartMs, fallbackStartMs));
     setRowErrors((current) => {
       if (!(id in current)) return current;
       const next = { ...current };
@@ -317,6 +332,10 @@ export default function AddMultipleEventsModal({ isOpen, onClose }: AddMultipleE
                 <label className={style.autoStartLabel} htmlFor='add-multiple-auto-start-time'>
                   Auto-start
                 </label>
+                <InfoTooltip
+                  ariaLabel='About auto-start'
+                  text='Rolls the rundown once a day at this time when playback is stopped. Shared with General settings and applied when you press Save.'
+                />
                 <Switch
                   checked={autoStart.enabled}
                   onCheckedChange={(checked) => changeAutoStart({ ...autoStart, enabled: checked })}
@@ -331,6 +350,12 @@ export default function AddMultipleEventsModal({ isOpen, onClose }: AddMultipleE
                 />
               </div>
             </div>
+
+            <p className={style.tip}>
+              Rows are added to the end of the rundown, linked to the previous event. Edit a row&apos;s Start to leave a
+              gap; End updates from Start and Duration. Times use HH:mm:ss (or forms like 1h30m); Enter moves to the
+              next cell, and Enter on the last row adds a row.
+            </p>
 
             {autoStartError && (
               <span className={style.error} role='alert'>
@@ -350,33 +375,49 @@ export default function AddMultipleEventsModal({ isOpen, onClose }: AddMultipleE
 
             <div className={style.grid}>
               <div className={style.headerRow} aria-hidden='true'>
-                {COLUMNS.map((column) => (
+                {TABLE_COLUMNS.map((column) => (
                   <span key={column}>{COLUMN_LABELS[column]}</span>
                 ))}
                 <span />
               </div>
               {rows.map((row, rowIndex) => (
                 <div key={row.id} className={style.row} data-testid='add-multiple-row'>
-                  {COLUMNS.map((column) => (
-                    <label key={column} className={style.cell}>
-                      <span className={style.mobileLabel}>{COLUMN_LABELS[column]}</span>
-                      <Input
-                        ref={registerInput(row.id, column)}
-                        value={row[column]}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          if (column === 'title') updateRow(row.id, { title: value });
-                          else if (column === 'duration') updateRow(row.id, { duration: value });
-                          else if (column === 'start') updateRow(row.id, { start: value, linked: false });
-                          else updateRow(row.id, { note: value });
-                        }}
-                        onFocus={() => setFocusedRowId(row.id)}
-                        onKeyDown={(event) => handleCellKeyDown(event, rowIndex, column)}
-                        placeholder={COLUMN_LABELS[column]}
-                        aria-label={`Row ${rowIndex + 1} ${COLUMN_LABELS[column].toLowerCase()}`}
-                      />
-                    </label>
-                  ))}
+                  {TABLE_COLUMNS.map((column) => {
+                    if (column === 'end') {
+                      return (
+                        <div key={column} className={style.cell}>
+                          <span className={style.mobileLabel}>{COLUMN_LABELS.end}</span>
+                          <span
+                            className={style.endValue}
+                            aria-label={`Row ${rowIndex + 1} end`}
+                            data-testid='add-multiple-end'
+                          >
+                            {getRowEnd(row)}
+                          </span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <label key={column} className={style.cell}>
+                        <span className={style.mobileLabel}>{COLUMN_LABELS[column]}</span>
+                        <Input
+                          ref={registerInput(row.id, column)}
+                          value={row[column]}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            if (column === 'title') updateRow(row.id, { title: value });
+                            else if (column === 'duration') updateRow(row.id, { duration: value });
+                            else if (column === 'start') updateRow(row.id, { start: value, linked: false });
+                            else updateRow(row.id, { note: value });
+                          }}
+                          onFocus={() => setFocusedRowId(row.id)}
+                          onKeyDown={(event) => handleCellKeyDown(event, rowIndex, column)}
+                          placeholder={COLUMN_PLACEHOLDERS[column]}
+                          aria-label={`Row ${rowIndex + 1} ${COLUMN_LABELS[column].toLowerCase()}`}
+                        />
+                      </label>
+                    );
+                  })}
                   <div className={style.rowActions}>
                     <IconButton
                       size='small'

@@ -1,6 +1,30 @@
-import { OntimeDelay, OntimeEntry, OntimeEvent, Rundown, SupportedEntry } from 'ontime-types';
+import { OntimeDelay, OntimeEntry, OntimeEvent, Rundown, SupportedEntry, TimeStrategy } from 'ontime-types';
 
-import { isStaleRundown, patchEntry } from '../entryAction.utils';
+import { isStaleRundown, patchEntry, patchRundownEntry } from '../entryAction.utils';
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const makeTimedEvent = (id: string, overrides: Partial<OntimeEvent> = {}): OntimeEvent =>
+  ({
+    id,
+    type: SupportedEntry.Event,
+    title: id,
+    revision: 0,
+    timeStart: 9 * HOUR,
+    duration: HOUR,
+    timeEnd: 10 * HOUR,
+    timeStrategy: TimeStrategy.LockDuration,
+    linkStart: false,
+    skip: false,
+    ...overrides,
+  }) as OntimeEvent;
+
+const makeRundown = (...events: OntimeEvent[]): Rundown => {
+  const entries = Object.fromEntries(events.map((entry) => [entry.id, entry]));
+  const order = events.map((entry) => entry.id);
+  return { id: 'rundown', title: 'Rundown', order, flatOrder: order, entries, revision: 5 };
+};
 
 const makeEvent = (revision: number, patch: Partial<OntimeEvent> = {}) =>
   ({ id: 'event', type: SupportedEntry.Event, title: 'title', revision, ...patch }) as OntimeEvent;
@@ -32,6 +56,151 @@ describe('patchEntry', () => {
   it('does not let a patch overwrite the revision it computes', () => {
     const patched = patchEntry(makeEvent(2), { revision: 99 } as Partial<OntimeEntry>) as OntimeEvent;
     expect(patched.revision).toBe(3);
+  });
+});
+
+describe('patchRundownEntry', () => {
+  it('recalculates end and duration from a start edit', () => {
+    const patched = patchRundownEntry(makeRundown(makeTimedEvent('a')), { id: 'a', timeStart: 9.5 * HOUR });
+    expect(patched.entries.a).toMatchObject({
+      timeStart: 9.5 * HOUR,
+      timeEnd: 10.5 * HOUR,
+      duration: HOUR,
+      timeStrategy: TimeStrategy.LockDuration,
+    });
+  });
+
+  it('keeps a locked end and shortens the duration when start moves later', () => {
+    const rundown = makeRundown(makeTimedEvent('a', { timeStrategy: TimeStrategy.LockEnd }));
+    const patched = patchRundownEntry(rundown, { id: 'a', timeStart: 9.5 * HOUR });
+    expect(patched.entries.a).toMatchObject({
+      timeStart: 9.5 * HOUR,
+      timeEnd: 10 * HOUR,
+      duration: 30 * MINUTE,
+      timeStrategy: TimeStrategy.LockEnd,
+    });
+  });
+
+  it('shifts unlinked following events too, preserving their gaps', () => {
+    const rundown = makeRundown(
+      makeTimedEvent('a'),
+      makeTimedEvent('b', {
+        timeStart: 10.5 * HOUR,
+        timeEnd: 10.75 * HOUR,
+        duration: 15 * MINUTE,
+      }),
+      makeTimedEvent('c', {
+        timeStart: 12 * HOUR,
+        timeEnd: 12.25 * HOUR,
+        duration: 15 * MINUTE,
+      }),
+    );
+    const patched = patchRundownEntry(rundown, { id: 'a', duration: 2 * HOUR });
+    expect(patched.entries.b).toMatchObject({
+      timeStart: 11.5 * HOUR,
+      timeEnd: 11.75 * HOUR,
+      duration: 15 * MINUTE,
+      linkStart: false,
+    });
+    expect(patched.entries.c).toMatchObject({
+      timeStart: 13 * HOUR,
+      timeEnd: 13.25 * HOUR,
+      duration: 15 * MINUTE,
+      linkStart: false,
+    });
+  });
+
+  it('shifts following events across midnight by the end change', () => {
+    const rundown = makeRundown(
+      makeTimedEvent('a', {
+        timeStart: 23.5 * HOUR,
+        timeEnd: 23.5 * HOUR + 20 * MINUTE,
+        duration: 20 * MINUTE,
+      }),
+      makeTimedEvent('b', {
+        timeStart: 10 * MINUTE,
+        timeEnd: 20 * MINUTE,
+        duration: 10 * MINUTE,
+      }),
+    );
+    const patched = patchRundownEntry(rundown, { id: 'a', duration: 40 * MINUTE });
+    expect(patched.entries.a).toMatchObject({
+      timeStart: 23.5 * HOUR,
+      timeEnd: 10 * MINUTE,
+      duration: 40 * MINUTE,
+    });
+    expect(patched.entries.b).toMatchObject({ timeStart: 30 * MINUTE, timeEnd: 40 * MINUTE });
+  });
+
+  it('shifts linked events after the edited event', () => {
+    const rundown = makeRundown(
+      makeTimedEvent('a'),
+      makeTimedEvent('b', {
+        timeStart: 10 * HOUR,
+        timeEnd: 10.5 * HOUR,
+        duration: 30 * MINUTE,
+        linkStart: true,
+      }),
+      makeTimedEvent('c', {
+        timeStart: 10.5 * HOUR,
+        timeEnd: 10.75 * HOUR,
+        duration: 15 * MINUTE,
+        linkStart: true,
+      }),
+    );
+    const patched = patchRundownEntry(rundown, { id: 'a', duration: 2 * HOUR });
+    expect(patched.entries.b).toMatchObject({ timeStart: 11 * HOUR, timeEnd: 11.5 * HOUR, duration: 30 * MINUTE });
+    expect(patched.entries.c).toMatchObject({ timeStart: 11.5 * HOUR, timeEnd: 11.75 * HOUR });
+  });
+
+  it('links past skipped events to the previous playable end', () => {
+    const rundown = makeRundown(
+      makeTimedEvent('a'),
+      makeTimedEvent('skipped', {
+        skip: true,
+        timeStart: 10 * HOUR,
+        timeEnd: 10.25 * HOUR,
+        duration: 15 * MINUTE,
+      }),
+      makeTimedEvent('c', {
+        timeStart: 10.25 * HOUR,
+        timeEnd: 10.75 * HOUR,
+        duration: 30 * MINUTE,
+        linkStart: true,
+      }),
+    );
+    const patched = patchRundownEntry(rundown, { id: 'a', duration: 2 * HOUR });
+    expect(patched.entries.c).toMatchObject({ timeStart: 11 * HOUR, timeEnd: 11.5 * HOUR });
+  });
+
+  it('relinks an event when linkStart is enabled', () => {
+    const rundown = makeRundown(
+      makeTimedEvent('a'),
+      makeTimedEvent('b', {
+        timeStart: 12 * HOUR,
+        timeEnd: 12.5 * HOUR,
+        duration: 30 * MINUTE,
+      }),
+    );
+    const patched = patchRundownEntry(rundown, { id: 'b', linkStart: true });
+    expect(patched.entries.b).toMatchObject({
+      linkStart: true,
+      timeStart: 10 * HOUR,
+      timeEnd: 10.5 * HOUR,
+      duration: 30 * MINUTE,
+    });
+  });
+
+  it('leaves linked events untouched when a non-time field changes', () => {
+    const linked = makeTimedEvent('b', {
+      timeStart: 10 * HOUR,
+      timeEnd: 10.5 * HOUR,
+      duration: 30 * MINUTE,
+      linkStart: true,
+    });
+    const rundown = makeRundown(makeTimedEvent('a'), linked);
+    const patched = patchRundownEntry(rundown, { id: 'a', title: 'new title' });
+    expect(patched.entries.b).toBe(linked);
   });
 });
 

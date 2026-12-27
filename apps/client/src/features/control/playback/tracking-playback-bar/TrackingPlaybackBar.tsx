@@ -147,6 +147,7 @@ export default function TrackingPlaybackBar() {
             disabled={disableAddTimeWithAmount}
             className={style.iconButtonWithLabel}
             aspect='square'
+            title={`Remove ${addTimeLabel} from the current event (carried to following events)`}
           >
             <IoRemove />
             {addTimeLabel}
@@ -156,6 +157,7 @@ export default function TrackingPlaybackBar() {
             disabled={disableAddTimeWithAmount}
             className={style.iconButtonWithLabel}
             aspect='square'
+            title={`Add ${addTimeLabel} to the current event (carried to following events)`}
           >
             <IoAdd />
             {addTimeLabel}

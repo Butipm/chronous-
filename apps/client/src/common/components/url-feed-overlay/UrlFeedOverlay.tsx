@@ -317,10 +317,10 @@ export default function UrlFeedOverlay({
         aria-label={isSharing ? 'Stop sharing the feed' : address ? 'Share the feed' : 'Set the feed URL'}
         title={
           isSharing
-            ? 'Click to stop sharing the feed (the address is kept)'
+            ? 'Click to stop sharing the feed (the saved address is kept)'
             : address
-              ? 'Click to share the saved feed address'
-              : undefined
+              ? 'Click to share the saved feed address again'
+              : 'Show a feed (FreeShow, ProPresenter, YouTube) on this screen'
         }
         variant={isSharing ? 'primary' : 'subtle-white'}
         size={size}
@@ -334,7 +334,7 @@ export default function UrlFeedOverlay({
         <IconButton
           type='button'
           aria-label='Edit feed address'
-          title='Edit feed address'
+          title='Edit or clear the saved feed address'
           variant='subtle-white'
           size={size}
           className='url-feed-overlay__edit'

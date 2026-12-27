@@ -1,5 +1,6 @@
 import { millisToString, parseAutoStartTime } from 'ontime-utils';
 
+import InfoTooltip from '../../../../common/components/tooltip/InfoTooltip';
 import useSettings from '../../../../common/hooks-query/useSettings';
 import { usePlaybackControl, useStartTimesOverview } from '../../../../common/hooks/useSocket';
 
@@ -25,7 +26,13 @@ export default function AutoStartIndicator() {
 
   return (
     <div className={style.autoStart} data-testid='auto-start-indicator'>
-      <span className={style.label}>Auto-start {autoStart.time}</span>
+      <span className={style.label}>
+        Auto-start {autoStart.time}
+        <InfoTooltip
+          ariaLabel='About auto-start'
+          text='Rolls the rundown once a day at this time when playback is stopped and there are playable events. The first event should start at this time.'
+        />
+      </span>
       {isMismatch && (
         <span className={style.warning} role='status'>
           {hasPlannedStart && plannedStart !== null

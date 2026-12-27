@@ -17,12 +17,14 @@ import {
   Rundown,
   RundownImportMergeStrategy,
   SupportedEntry,
+  TimeOfDay,
   isOntimeDelay,
   isOntimeEvent,
   isOntimeGroup,
 } from 'ontime-types';
 import {
   customFieldLabelToKey,
+  dayInMs,
   generateId,
   getErrorMessage,
   getInsertAfterId,
@@ -183,9 +185,19 @@ export async function editEntry(rundownId: string, patch: PatchWithId): Promise<
     return currentEntry;
   }
 
+  const previousEnd = isOntimeEvent(currentEntry) ? currentEntry.timeEnd : null;
   const { entry, didInvalidate } = rundownMutation.edit(rundown, patch);
   sanitiseEditedCustomFields(customFields, entry, patch);
-  const { rundown: responseRundown, revision } = await commit(didInvalidate);
+
+  let shouldProcess = didInvalidate;
+  if (previousEnd !== null && isOntimeEvent(entry)) {
+    const endDelta = getTimeDelta(previousEnd, entry.timeEnd);
+    if (shiftFollowersAfter(rundown, entry.id, endDelta)) {
+      shouldProcess = true;
+    }
+  }
+
+  const { rundown: responseRundown, revision } = await commit(shouldProcess);
   notifyChange(RefetchKey.Rundown, revision, rundown.id);
 
   return responseRundown.entries[entry.id] ?? entry;
@@ -235,17 +247,73 @@ export async function batchEditEntries(
       continue;
     }
 
+    const previousEnd = isOntimeEvent(currentEntry) ? currentEntry.timeEnd : null;
     const { entry, didInvalidate } = rundownMutation.edit(rundown, { ...patch, id: currentId });
     sanitiseEditedCustomFields(customFields, entry, patch);
 
     if (didInvalidate) {
       batchDidInvalidate = true;
     }
+
+    if (previousEnd !== null && isOntimeEvent(entry)) {
+      const endDelta = getTimeDelta(previousEnd, entry.timeEnd);
+      if (shiftFollowersAfter(rundown, entry.id, endDelta)) {
+        batchDidInvalidate = true;
+      }
+    }
   }
   const { rundown: rundownResult, revision } = await commit(batchDidInvalidate);
   notifyChange(RefetchKey.Rundown, revision, rundown.id);
 
   return rundownResult;
+}
+
+function normaliseTimeOfDay(value: number): TimeOfDay {
+  return (((value % dayInMs) + dayInMs) % dayInMs) as TimeOfDay;
+}
+
+/**
+ * Signed change between two times of day, taking the shorter way around midnight
+ */
+function getTimeDelta(previous: number, next: number): number {
+  let delta = next - previous;
+  if (delta > dayInMs / 2) {
+    delta -= dayInMs;
+  } else if (delta < -dayInMs / 2) {
+    delta += dayInMs;
+  }
+  return delta;
+}
+
+/**
+ * Moves every event after the edited one by the same end-time change, preserving
+ * their durations and gaps, so following events stay in step even when they hold
+ * their own start times
+ */
+function shiftFollowersAfter(rundown: Rundown, eventId: EntryId, delta: number): boolean {
+  if (delta === 0) {
+    return false;
+  }
+  const startIndex = rundown.flatOrder.indexOf(eventId);
+  if (startIndex === -1) {
+    return false;
+  }
+
+  let changed = false;
+  for (let index = startIndex + 1; index < rundown.flatOrder.length; index++) {
+    const entry = rundown.entries[rundown.flatOrder[index]];
+    if (!entry || !isOntimeEvent(entry)) {
+      continue;
+    }
+    const { didInvalidate } = rundownMutation.edit(rundown, {
+      id: entry.id,
+      timeStart: normaliseTimeOfDay(entry.timeStart + delta),
+      timeEnd: normaliseTimeOfDay(entry.timeEnd + delta),
+      timeStrategy: entry.timeStrategy,
+    });
+    changed = changed || didInvalidate;
+  }
+  return changed;
 }
 
 /**

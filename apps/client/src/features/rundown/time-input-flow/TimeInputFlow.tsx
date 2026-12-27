@@ -76,9 +76,19 @@ function TimeInputFlow({
             shouldFormat
           />
           <Tooltip
-            text='Link start to previous end'
+            text={
+              linkStart
+                ? 'Linked: starts when the previous event ends. Click to unlink'
+                : 'Unlinked: uses its own start time. Click to link to the previous event end'
+            }
             onClick={() => handleLink(!linkStart)}
-            render={<IconButton variant='subtle-white' className={linkStart ? style.active : style.inactive} />}
+            render={
+              <IconButton
+                variant='subtle-white'
+                className={linkStart ? style.active : style.inactive}
+                aria-label={linkStart ? 'Unlink start from previous end' : 'Link start to previous end'}
+              />
+            }
           >
             <span className={style.fourtyfive}>{linkStart ? <IoLink /> : <IoUnlink />}</span>
           </Tooltip>
@@ -99,7 +109,7 @@ function TimeInputFlow({
             shouldFormat
           />
           <Tooltip
-            text='Lock end'
+            text='Lock end: changing start adjusts duration so the end time stays put'
             render={<IconButton variant='subtle-white' className={isLockedEnd ? style.active : style.inactive} />}
             onClick={() => handleChangeStrategy(TimeStrategy.LockEnd)}
             data-testid='lock__end'
@@ -122,7 +132,7 @@ function TimeInputFlow({
             disabled={isLockedEnd}
           />
           <Tooltip
-            text='Lock duration'
+            text='Lock duration: changing start moves the end time with it'
             render={<IconButton variant='subtle-white' className={isLockedDuration ? style.active : style.inactive} />}
             onClick={() => handleChangeStrategy(TimeStrategy.LockDuration)}
             data-testid='lock__duration'

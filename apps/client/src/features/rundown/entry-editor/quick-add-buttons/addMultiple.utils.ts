@@ -11,6 +11,8 @@ export type DraftRow = {
   note: string;
   /** linked rows follow the previous event's end; their start is filled in for display only */
   linked: boolean;
+  /** last valid end known for the row, kept while a time field is mid-edit */
+  lastValidEnd?: number | null;
 };
 
 export type DraftSavePlan = {
@@ -47,6 +49,65 @@ export function formatTimeInput(millis: number): string {
   return millisToString(millis);
 }
 
+function getNumericRowEnd(row: DraftRow): number | null {
+  const start = parseTimeInput(row.start);
+  const duration = parseTimeInput(row.duration);
+  if (start === null || duration === null) return null;
+  return (start + duration) % dayInMs;
+}
+
+/** End time shown for a row, derived from its start and duration and wrapping at midnight */
+export function getRowEnd(row: DraftRow): string {
+  const end = getNumericRowEnd(row);
+  return end === null ? '' : formatTimeInput(end);
+}
+
+/** Signed change between two times of day, taking the shorter way around midnight */
+function getTimeDelta(previous: number, next: number): number {
+  let delta = next - previous;
+  if (delta > dayInMs / 2) {
+    delta -= dayInMs;
+  } else if (delta < -dayInMs / 2) {
+    delta += dayInMs;
+  }
+  return delta;
+}
+
+/**
+ * Applies an edit to a draft row and moves every following row by the same end-time change,
+ * so following Starts and Ends update live even when they hold their own start times.
+ * Linked rows still resolve from the previous row's end.
+ */
+export function applyDraftRowEdit(
+  rows: DraftRow[],
+  rowId: string,
+  patch: Partial<DraftRow>,
+  baseStartMs: number | null,
+  fallbackStartMs: number | null = null,
+): DraftRow[] {
+  const index = rows.findIndex((row) => row.id === rowId);
+  if (index === -1) return rows;
+
+  const current = rows[index];
+  const previousEnd = getNumericRowEnd(current) ?? current.lastValidEnd ?? null;
+  const patched: DraftRow = { ...current, ...patch };
+  const patchedEnd = getNumericRowEnd(patched);
+  patched.lastValidEnd = patchedEnd ?? previousEnd;
+  const delta = previousEnd !== null && patchedEnd !== null ? getTimeDelta(previousEnd, patchedEnd) : 0;
+
+  let nextRows = rows.map((row, rowIndex) => (rowIndex === index ? patched : row));
+  if (delta !== 0) {
+    nextRows = nextRows.map((row, rowIndex) => {
+      if (rowIndex <= index || row.linked) return row;
+      const start = parseTimeInput(row.start);
+      if (start === null) return row;
+      return { ...row, start: formatTimeInput((((start + delta) % dayInMs) + dayInMs) % dayInMs) };
+    });
+  }
+
+  return syncLinkedStarts(nextRows, baseStartMs, fallbackStartMs);
+}
+
 /** A row with no content is ignored on save (start is filled in for display and does not count as content) */
 export function isDraftRowEmpty(row: DraftRow): boolean {
   return row.title.trim() === '' && row.duration.trim() === '' && row.note.trim() === '';
@@ -74,13 +135,9 @@ export function syncLinkedStarts(
   let previousEnd: number | null = baseStartMs;
   for (const row of nextRows) {
     if (row.linked) {
-      if (previousEnd !== null) {
-        row.start = formatTimeInput(previousEnd);
-      }
+      row.start = previousEnd === null ? '' : formatTimeInput(previousEnd);
       const duration = parseTimeInput(row.duration);
-      if (previousEnd !== null && duration !== null) {
-        previousEnd = (previousEnd + duration) % dayInMs;
-      }
+      previousEnd = previousEnd !== null && duration !== null ? (previousEnd + duration) % dayInMs : null;
     } else {
       const start = parseTimeInput(row.start);
       const duration = parseTimeInput(row.duration);

@@ -540,6 +540,22 @@ export function addTime(amount: number, epoch: Instant = timeCore.now()) {
 }
 
 /**
+ * Takes time which has been baked into the stored schedule out of the runtime added time,
+ * recalculating offsets and expected finish so the running countdown stays continuous.
+ */
+export function moveAddedTimeToSchedule(amount: Duration): void {
+  if (amount === 0) {
+    return;
+  }
+  runtimeState.timer.addedTime -= amount;
+  const { absolute, relative } = getRuntimeOffset(runtimeState);
+  runtimeState.offset.absolute = absolute;
+  runtimeState.offset.relative = relative;
+  runtimeState.timer.expectedFinish = getExpectedFinish(runtimeState);
+  getExpectedTimes();
+}
+
+/**
  * Time until the next playback boundary, see getTimeToBoundary()
  * Reads the state directly since this is checked on every tick
  */

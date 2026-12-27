@@ -85,7 +85,11 @@ function QuickAddButtons({ previousEventId, nextEventId, parentGroup, background
               <IoAdd />
               Group
             </Toolbar.Button>
-            <Toolbar.Button render={<Button size='small' />} onClick={() => setIsAddMultipleOpen(true)}>
+            <Toolbar.Button
+              render={<Button size='small' />}
+              onClick={() => setIsAddMultipleOpen(true)}
+              title='Add several events at once'
+            >
               <IoAdd />
               Add multiple
             </Toolbar.Button>

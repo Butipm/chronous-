@@ -3,10 +3,12 @@ import { MILLIS_PER_HOUR, MILLIS_PER_MINUTE } from 'ontime-utils';
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyDraftRowEdit,
   buildBulkPayload,
   DraftRow,
   getFirstEventStart,
   getLastEventEnd,
+  getRowEnd,
   isDraftRowEmpty,
   parseTimeInput,
   syncLinkedStarts,
@@ -87,6 +89,64 @@ describe('syncLinkedStarts()', () => {
     const synced = syncLinkedStarts([row({ id: 'a', duration: '10m' })], null, 9 * MILLIS_PER_HOUR);
     expect(synced[0].linked).toBe(false);
     expect(synced[0].start).toBe('09:00:00');
+  });
+
+  it('clears a linked start while the previous row has no valid time', () => {
+    const rows = [
+      row({ id: 'a', linked: false, start: '09:00:00', duration: '10:0' }),
+      row({ id: 'b', duration: '5m', start: '09:10:00' }),
+    ];
+    expect(syncLinkedStarts(rows, null)[1].start).toBe('');
+  });
+});
+
+describe('applyDraftRowEdit()', () => {
+  it('shifts unlinked following rows when duration changes, preserving gaps', () => {
+    const rows = [
+      row({ id: 'a', duration: '10m', start: '09:00:00', linked: false }),
+      row({ id: 'b', duration: '5m', start: '09:20:00', linked: false }),
+      row({ id: 'c', duration: '5m' }),
+    ];
+    const edited = applyDraftRowEdit(rows, 'a', { duration: '15m' }, null);
+    expect(edited.map((entry) => entry.start)).toStrictEqual(['09:00:00', '09:25:00', '09:30:00']);
+    expect(getRowEnd(edited[1])).toBe('09:30:00');
+  });
+
+  it('keeps the previous valid end while typing a duration and shifts once valid', () => {
+    const rows = [
+      row({ id: 'a', duration: '10m', start: '09:00:00', linked: false }),
+      row({ id: 'b', duration: '5m', start: '09:20:00', linked: false }),
+    ];
+    const typing = applyDraftRowEdit(rows, 'a', { duration: '1' }, null);
+    expect(typing[1].start).toBe('09:20:00');
+    const edited = applyDraftRowEdit(typing, 'a', { duration: '15m' }, null);
+    expect(edited[1].start).toBe('09:25:00');
+  });
+
+  it('shifts following rows across midnight', () => {
+    const rows = [
+      row({ id: 'a', duration: '20m', start: '23:30:00', linked: false }),
+      row({ id: 'b', duration: '10m', start: '00:10:00', linked: false }),
+    ];
+    const edited = applyDraftRowEdit(rows, 'a', { duration: '40m' }, null);
+    expect(edited[0].start).toBe('23:30:00');
+    expect(edited[1].start).toBe('00:30:00');
+  });
+});
+
+describe('getRowEnd()', () => {
+  it('derives the end from start and duration', () => {
+    expect(getRowEnd(row({ start: '09:00:00', duration: '00:10:00' }))).toBe('09:10:00');
+  });
+
+  it('wraps past midnight', () => {
+    expect(getRowEnd(row({ start: '23:50:00', duration: '20m' }))).toBe('00:10:00');
+  });
+
+  it('shows nothing while either value is missing or invalid', () => {
+    expect(getRowEnd(row({ start: '09:00:00', duration: '' }))).toBe('');
+    expect(getRowEnd(row({ start: '', duration: '5m' }))).toBe('');
+    expect(getRowEnd(row({ start: '09:00:00', duration: 'abc' }))).toBe('');
   });
 });
 

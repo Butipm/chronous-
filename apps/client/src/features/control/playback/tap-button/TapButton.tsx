@@ -15,6 +15,8 @@ interface TapButtonProps {
   className?: string;
   /** Icon-only buttons have no visible label - this is what a screen reader announces */
   'aria-label'?: string;
+  /** Hover tip explaining what the button does */
+  title?: string;
 }
 
 const TapButton = forwardRef((props: PropsWithChildren<TapButtonProps>, ref: ForwardedRef<HTMLButtonElement>) => {
@@ -27,6 +29,7 @@ const TapButton = forwardRef((props: PropsWithChildren<TapButtonProps>, ref: For
     active,
     className,
     'aria-label': ariaLabel,
+    title,
   } = props;
 
   return (
@@ -37,6 +40,7 @@ const TapButton = forwardRef((props: PropsWithChildren<TapButtonProps>, ref: For
       onClick={onClick}
       ref={ref}
       aria-label={ariaLabel}
+      title={title}
     >
       {children}
     </button>
