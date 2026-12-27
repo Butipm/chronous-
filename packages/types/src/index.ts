@@ -82,6 +82,10 @@ export type {
   PortInfo,
 } from './api/ontime-controller/BackendResponse.type.js';
 export type {
+  BulkEventInput,
+  BulkEventRowError,
+  BulkEventsPayload,
+  BulkEventsResponse,
   EventPostPayload,
   InsertOptions,
   PatchWithId,

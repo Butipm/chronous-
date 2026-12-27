@@ -2,6 +2,8 @@ import type { Request, Response, Router } from 'express';
 import express from 'express';
 import { matchedData } from 'express-validator';
 import {
+  BulkEventRowError,
+  BulkEventsResponse,
   ErrorResponse,
   OntimeEntry,
   ProjectRundowns,
@@ -16,6 +18,7 @@ import { getDataProvider } from '../../classes/data-provider/DataProvider.js';
 import { paramsWithId } from '../../middleware/validation.js';
 import { getCurrentRundown, getProcessedRundown } from './rundown.dao.js';
 import {
+  addEntriesBulk,
   addEntry,
   applyDelay,
   batchEditEntries,
@@ -37,10 +40,11 @@ import {
   ungroupEntries,
   entryFitGroupDuration,
 } from './rundown.service.js';
-import { normalisedToRundownArray } from './rundown.utils.js';
+import { normalisedToRundownArray, parseBulkEventRows } from './rundown.utils.js';
 import {
   clonePostValidator,
   entryBatchPutValidator,
+  entryBulkPostValidator,
   entryPostValidator,
   entryPutValidator,
   entryRenumberValidator,
@@ -206,6 +210,29 @@ router.post(
     try {
       const newEvent = await addEntry(req.params.rundownId, req.body);
       res.status(201).send(newEvent);
+    } catch (error) {
+      const message = getErrorMessage(error);
+      res.status(400).send({ message });
+    }
+  },
+);
+
+/**
+ * Appends several events to a given rundown in one transaction
+ */
+router.post(
+  '/:rundownId/entries',
+  entryBulkPostValidator,
+  async (req: Request, res: Response<BulkEventsResponse | (ErrorResponse & { errors?: BulkEventRowError[] })>) => {
+    try {
+      const { rows: parsedRows, errors } = parseBulkEventRows(req.body.rows as unknown[]);
+      if (errors.length > 0) {
+        res.status(422).send({ message: 'Invalid rows', errors });
+        return;
+      }
+
+      const entries = await addEntriesBulk(req.params.rundownId, parsedRows);
+      res.status(201).send({ entries });
     } catch (error) {
       const message = getErrorMessage(error);
       res.status(400).send({ message });

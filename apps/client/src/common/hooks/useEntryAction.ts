@@ -1,5 +1,6 @@
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  BulkEventInput,
   EntryId,
   MaybeString,
   OntimeDelay,
@@ -39,6 +40,7 @@ import {
   deleteEntries,
   patchReorderEntry,
   postAddEntry,
+  postBulkEntries,
   postCloneEntry,
   patchRenumberCues,
   putBatchEditEvents,
@@ -274,6 +276,31 @@ export function useEntryActions(scopedRundownId: string) {
       inheritGroupColour,
       addEntryMutation,
     ],
+  );
+
+  /**
+   * Calls mutation to append several events in one transaction
+   * @private
+   */
+  const { mutateAsync: addEntriesBulkMutation } = useMutation({
+    mutationFn: ([rundownId, rows]: [string, BulkEventInput[]]) => postBulkEntries(rundownId, rows),
+    onSettled: (_data, _error, [rundownId]) =>
+      queryClient.invalidateQueries({ queryKey: getRundownCacheKey(rundownId) }),
+  });
+
+  /**
+   * Appends several events to the rundown
+   * Errors are passed to the caller so the modal can show them per row
+   */
+  const addEntriesBulk = useCallback(
+    async (rows: BulkEventInput[]) => {
+      const rundownId = getCurrentRundownData()?.id;
+      if (!rundownId) {
+        throw new Error('Rundown not initialised');
+      }
+      await addEntriesBulkMutation([rundownId, rows]);
+    },
+    [addEntriesBulkMutation, getCurrentRundownData],
   );
 
   /**
@@ -1011,6 +1038,7 @@ export function useEntryActions(scopedRundownId: string) {
 
   return useMemo(
     () => ({
+      addEntriesBulk,
       addEntry,
       applyDelay,
       batchUpdateEvents,
@@ -1029,6 +1057,7 @@ export function useEntryActions(scopedRundownId: string) {
       matchGroupDuration,
     }),
     [
+      addEntriesBulk,
       addEntry,
       applyDelay,
       batchUpdateEvents,

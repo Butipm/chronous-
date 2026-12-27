@@ -1,5 +1,7 @@
 import axios, { AxiosResponse } from 'axios';
 import {
+  BulkEventInput,
+  BulkEventsResponse,
   EntryId,
   OntimeEntry,
   OntimeEvent,
@@ -103,6 +105,16 @@ export async function postAddEntry(
   data: TransientEventPayload,
 ): Promise<AxiosResponse<OntimeEntry>> {
   return axios.post(`${rundownPath}/${rundownId}/entry`, data);
+}
+
+/**
+ * HTTP request to append several events to a rundown in one transaction
+ */
+export async function postBulkEntries(
+  rundownId: RundownId,
+  rows: BulkEventInput[],
+): Promise<AxiosResponse<BulkEventsResponse>> {
+  return axios.post(`${rundownPath}/${rundownId}/entries`, { rows });
 }
 
 /**

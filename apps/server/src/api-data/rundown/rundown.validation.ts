@@ -74,6 +74,17 @@ export const clonePostValidator = [
 
 export const entryPutValidator = [body('id').isString().trim().notEmpty(), requestValidationFunction];
 
+export const entryBulkPostValidator = [
+  body('rows')
+    .isArray({ min: 1, max: 500 })
+    .withMessage('rows must be a non-empty array of at most 500 rows')
+    .bail()
+    .custom((rows: unknown) => Array.isArray(rows) && rows.every((row) => typeof row === 'object' && row !== null))
+    .withMessage('rows must contain objects'),
+
+  requestValidationFunction,
+];
+
 export const entryBatchPutValidator = [
   body('data').isObject(),
   body('ids').isArray().notEmpty(),

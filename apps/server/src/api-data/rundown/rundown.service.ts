@@ -1,4 +1,5 @@
 import {
+  BulkEventInput,
   CustomField,
   CustomFieldKey,
   CustomFields,
@@ -8,12 +9,14 @@ import {
   InsertOptions,
   LogOrigin,
   OntimeEntry,
+  OntimeEvent,
   OntimeGroup,
   PatchWithId,
   ProjectRundowns,
   RefetchKey,
   Rundown,
   RundownImportMergeStrategy,
+  SupportedEntry,
   isOntimeDelay,
   isOntimeEvent,
   isOntimeGroup,
@@ -106,6 +109,49 @@ export async function addEntry(rundownId: string, eventData: EventPostPayload): 
   notifyChange(RefetchKey.Rundown, revision, rundown.id);
 
   return responseRundown.entries[newEntry.id] ?? newEntry;
+}
+
+/**
+ * Appends several events to a rundown in one commit
+ * Rows are validated before the transaction opens, so either every event is saved or none is
+ */
+export async function addEntriesBulk(rundownId: string, rows: BulkEventInput[]): Promise<OntimeEvent[]> {
+  const { rundown, commit } = createTransaction({ rundownId, mutableRundown: true });
+
+  let afterId = getLastInsertId(rundown, null);
+  const created: OntimeEvent[] = [];
+
+  for (const row of rows) {
+    const entry = generateEvent(
+      rundown,
+      {
+        type: SupportedEntry.Event,
+        title: row.title,
+        note: row.note,
+        duration: row.duration,
+        linkStart: row.timeStart === undefined,
+        ...(row.timeStart !== undefined ? { timeStart: row.timeStart } : {}),
+      },
+      afterId,
+      undefined,
+    );
+
+    if (!isOntimeEvent(entry)) {
+      throw new Error('Invalid event type');
+    }
+
+    rundownMutation.add(rundown, entry, null, afterId, null);
+    afterId = entry.id;
+    created.push(entry);
+  }
+
+  const { rundown: committed, revision } = await commit();
+  notifyChange(RefetchKey.Rundown, revision, rundown.id);
+
+  return created.map((entry) => {
+    const saved = committed.entries[entry.id];
+    return saved && isOntimeEvent(saved) ? saved : entry;
+  });
 }
 
 /**

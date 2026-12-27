@@ -9,23 +9,34 @@ import style from './EmptyRundown.module.scss';
 
 interface EmptyRundownProps {
   handleAddNew?: (type: SupportedEntry) => void;
+  onAddMultiple?: () => void;
   className?: string;
 }
 
-export default function EmptyRundown({ handleAddNew, className }: EmptyRundownProps) {
+export default function EmptyRundown({ handleAddNew, onAddMultiple, className }: EmptyRundownProps) {
   const { getLocalizedString } = useTranslation();
   return (
     <EmptyFill text={getLocalizedString('common.no_data')} className={className}>
-      {handleAddNew && (
+      {(handleAddNew || onAddMultiple) && (
         <div className={style.inline}>
-          <Button onClick={() => handleAddNew(SupportedEntry.Event)} variant='primary' size='large'>
-            <IoAdd />
-            Create Event
-          </Button>
-          <Button onClick={() => handleAddNew(SupportedEntry.Group)} variant='primary' size='large'>
-            <IoAdd />
-            Create Group
-          </Button>
+          {handleAddNew && (
+            <>
+              <Button onClick={() => handleAddNew(SupportedEntry.Event)} variant='primary' size='large'>
+                <IoAdd />
+                Create Event
+              </Button>
+              <Button onClick={() => handleAddNew(SupportedEntry.Group)} variant='primary' size='large'>
+                <IoAdd />
+                Create Group
+              </Button>
+            </>
+          )}
+          {onAddMultiple && (
+            <Button onClick={onAddMultiple} variant='primary' size='large'>
+              <IoAdd />
+              Add multiple
+            </Button>
+          )}
         </div>
       )}
     </EmptyFill>

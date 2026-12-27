@@ -1,11 +1,12 @@
 import { Toolbar } from '@base-ui/react/toolbar';
 import { MaybeString, SupportedEntry } from 'ontime-types';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { IoAdd } from 'react-icons/io5';
 
 import Button from '../../../../common/components/buttons/Button';
 import { useEntryActionsContext } from '../../../../common/context/EntryActionsContext';
 import { cx } from '../../../../common/utils/styleUtils';
+import AddMultipleEventsModal from './AddMultipleEventsModal';
 
 import style from './QuickAddButtons.module.scss';
 
@@ -19,6 +20,7 @@ interface QuickAddButtonsProps {
 export default memo(QuickAddButtons);
 function QuickAddButtons({ previousEventId, nextEventId, parentGroup, backgroundColor }: QuickAddButtonsProps) {
   const { addEntry } = useEntryActionsContext();
+  const [isAddMultipleOpen, setIsAddMultipleOpen] = useState(false);
   const appendOptions = previousEventId ? { after: previousEventId, lastEventId: previousEventId } : undefined;
   const prependOptions = nextEventId ? { before: nextEventId } : undefined;
   const insertionOptions = appendOptions ?? prependOptions;
@@ -56,32 +58,41 @@ function QuickAddButtons({ previousEventId, nextEventId, parentGroup, background
   const groupColour = backgroundColor === '' ? '#9d9d9d' : backgroundColor;
 
   return (
-    <Toolbar.Root
-      className={cx([style.quickAdd, Boolean(parentGroup) && style.indent])}
-      style={groupColour ? { '--user-bg': groupColour } : {}}
-      data-testid='quick-add-buttons'
-    >
-      <Toolbar.Button render={<Button size='small' />} onClick={addEvent}>
-        <IoAdd />
-        Event
-      </Toolbar.Button>
-
-      <Toolbar.Button render={<Button size='small' />} onClick={addDelay}>
-        <IoAdd />
-        Delay
-      </Toolbar.Button>
-
-      <Toolbar.Button render={<Button size='small' />} onClick={addMilestone}>
-        <IoAdd />
-        Milestone
-      </Toolbar.Button>
-
-      {parentGroup === null && (
-        <Toolbar.Button render={<Button size='small' />} onClick={addGroup}>
+    <>
+      <Toolbar.Root
+        className={cx([style.quickAdd, Boolean(parentGroup) && style.indent])}
+        style={groupColour ? { '--user-bg': groupColour } : {}}
+        data-testid='quick-add-buttons'
+      >
+        <Toolbar.Button render={<Button size='small' />} onClick={addEvent}>
           <IoAdd />
-          Group
+          Event
         </Toolbar.Button>
-      )}
-    </Toolbar.Root>
+
+        <Toolbar.Button render={<Button size='small' />} onClick={addDelay}>
+          <IoAdd />
+          Delay
+        </Toolbar.Button>
+
+        <Toolbar.Button render={<Button size='small' />} onClick={addMilestone}>
+          <IoAdd />
+          Milestone
+        </Toolbar.Button>
+
+        {parentGroup === null && (
+          <>
+            <Toolbar.Button render={<Button size='small' />} onClick={addGroup}>
+              <IoAdd />
+              Group
+            </Toolbar.Button>
+            <Toolbar.Button render={<Button size='small' />} onClick={() => setIsAddMultipleOpen(true)}>
+              <IoAdd />
+              Add multiple
+            </Toolbar.Button>
+          </>
+        )}
+      </Toolbar.Root>
+      {isAddMultipleOpen && <AddMultipleEventsModal isOpen onClose={() => setIsAddMultipleOpen(false)} />}
+    </>
   );
 }

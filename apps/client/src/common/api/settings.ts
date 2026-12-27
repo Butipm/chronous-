@@ -1,5 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { PortInfo, Settings, TimerFeedSettings } from 'ontime-types';
+import { AutoStartSettings, PortInfo, Settings, TimerFeedSettings } from 'ontime-types';
 
 import { apiEntryUrl } from './constants';
 import type { RequestOptions } from './requestOptions';
@@ -26,6 +26,13 @@ export async function postSettings(data: Settings): Promise<AxiosResponse<Settin
  */
 export async function postTimerFeed(timerFeed: TimerFeedSettings): Promise<AxiosResponse<Settings>> {
   return axios.post(`${settingsPath}/timer-feed`, timerFeed);
+}
+
+/**
+ * HTTP request to save whether and when the daily auto-start arms Roll
+ */
+export async function postAutoStart(autoStart: AutoStartSettings): Promise<AxiosResponse<Settings>> {
+  return axios.post(`${settingsPath}/auto-start`, autoStart);
 }
 
 /**

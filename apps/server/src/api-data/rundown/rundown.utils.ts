@@ -1,4 +1,6 @@
 import {
+  BulkEventInput,
+  BulkEventRowError,
   CustomFields,
   EntryCustomFields,
   EntryId,
@@ -75,6 +77,58 @@ export function generateEvent(
   }
 
   throw new Error('Invalid event type');
+}
+
+/**
+ * Validates and normalises the rows of a bulk add
+ * Every row is checked before anything is created, errors carry the index of the offending row
+ */
+export function parseBulkEventRows(rawRows: unknown[]): {
+  rows: BulkEventInput[];
+  errors: BulkEventRowError[];
+} {
+  const rows: BulkEventInput[] = [];
+  const errors: BulkEventRowError[] = [];
+
+  rawRows.forEach((raw, index) => {
+    if (typeof raw !== 'object' || raw === null) {
+      errors.push({ row: index, message: 'Row must be an object' });
+      return;
+    }
+
+    const row = raw as Record<string, unknown>;
+    const title = row.title ?? '';
+    const note = row.note ?? '';
+    const duration = row.duration;
+    const timeStart = row.timeStart;
+    const messages: string[] = [];
+
+    if (typeof title !== 'string') messages.push('Title must be text');
+    if (typeof note !== 'string') messages.push('Note must be text');
+    if (typeof duration !== 'number' || !Number.isInteger(duration) || duration < 0 || duration > maxDuration) {
+      messages.push('Duration must be a valid time');
+    }
+    if (
+      timeStart !== undefined &&
+      (typeof timeStart !== 'number' || !Number.isInteger(timeStart) || timeStart < 0 || timeStart > maxDuration)
+    ) {
+      messages.push('Start must be a valid time');
+    }
+
+    if (messages.length > 0) {
+      errors.push({ row: index, message: messages.join(', ') });
+      return;
+    }
+
+    rows.push({
+      title: title as string,
+      note: note as string,
+      duration: duration as number,
+      ...(timeStart !== undefined ? { timeStart: timeStart as number } : {}),
+    });
+  });
+
+  return { rows, errors };
 }
 
 /**

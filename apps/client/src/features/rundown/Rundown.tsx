@@ -19,6 +19,7 @@ import useAutomationSettings from '../../common/hooks-query/useAutomationSetting
 import { useSetEntryCopy } from '../../common/stores/entryCopyStore';
 import { RundownMetadataObject, lastMetadataKey } from '../../common/utils/rundownMetadata';
 import { AppMode } from '../../ontimeConfig';
+import AddMultipleEventsModal from './entry-editor/quick-add-buttons/AddMultipleEventsModal';
 import QuickAddButtons from './entry-editor/quick-add-buttons/QuickAddButtons';
 import QuickAddInline from './entry-editor/quick-add-cursor/QuickAddInline';
 import { useRundownCommands } from './hooks/useRundownCommands';
@@ -57,6 +58,7 @@ export default function Rundown({ order, flatOrder, entries, id, rundownMetadata
   const automationsEnabled = automationStatus === 'pending' ? undefined : automationSettings.enabledAutomations;
   const [sortableData, setSortableData] = useState<EntryId[]>(() => makeSortableList(order, entries));
   const [metadata, setMetadata] = useState<RundownMetadataObject>(rundownMetadata);
+  const [isAddMultipleOpen, setIsAddMultipleOpen] = useState(false);
 
   /**
    * We need to keep a copy of the events we receive to
@@ -341,7 +343,13 @@ export default function Rundown({ order, flatOrder, entries, id, rundownMetadata
 
   if (sortableData.length < 1) {
     return (
-      <EmptyRundown handleAddNew={isEditMode ? (type: SupportedEntry) => entryActions.addEntry({ type }) : undefined} />
+      <>
+        <EmptyRundown
+          handleAddNew={isEditMode ? (type: SupportedEntry) => entryActions.addEntry({ type }) : undefined}
+          onAddMultiple={isEditMode ? () => setIsAddMultipleOpen(true) : undefined}
+        />
+        {isAddMultipleOpen && <AddMultipleEventsModal isOpen onClose={() => setIsAddMultipleOpen(false)} />}
+      </>
     );
   }
 

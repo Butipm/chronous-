@@ -1,0 +1,108 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  background-color: $gray-1250;
+}
+
+.autoStart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.autoStartLabel {
+  font-size: 0.85rem;
+  color: $label-gray;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.headerRow,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 110px 110px minmax(0, 1.5fr) auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.headerRow {
+  font-size: 0.8rem;
+  color: $label-gray;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.rowError {
+  grid-column: 1 / -1;
+  color: $error-red;
+  font-size: 0.8rem;
+}
+
+.warning {
+  color: $warning-orange;
+  font-size: 0.85rem;
+}
+
+.error {
+  color: $error-red;
+  font-size: 0.85rem;
+}
+
+.mobileLabel {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .headerRow {
+    display: none;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.5rem;
+    border: 1px solid $gray-1100;
+    border-radius: $component-border-radius-md;
+  }
+
+  .mobileLabel {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.75rem;
+    color: $label-gray;
+  }
+
+  .autoStart {
+    margin-left: 0;
+  }
+}
