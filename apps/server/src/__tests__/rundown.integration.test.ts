@@ -82,6 +82,53 @@ describe('rundown editing', { timeout: 15_000 }, () => {
     expect(titles(await rundown.read())).toStrictEqual(['opener', 'first', 'second', 'third']);
   });
 
+  test('new events link to the previous event by default and followers follow edits', async () => {
+    const { rundown, ids } = await rundownWithEvents(['first']);
+    const firstEnd = 11 * HOUR;
+
+    // no start given: the event links to the previous event's end
+    const { status: linkedStatus, body: linked } = await rundown.add({
+      type: 'event',
+      title: 'linked',
+      duration: 30 * 60_000,
+      after: ids[0],
+    });
+    expect(linkedStatus).toBe(201);
+    expect(linked).toMatchObject({ linkStart: true, timeStart: firstEnd, timeEnd: firstEnd + 30 * 60_000 });
+
+    const follower = (
+      await rundown.add({ type: 'event', title: 'follower', duration: 30 * 60_000, linkStart: true, after: linked.id })
+    ).body;
+
+    // an explicit start time is an intentional gap and is not linked
+    const gapped = (
+      await rundown.add({
+        type: 'event',
+        title: 'gapped',
+        timeStart: 13 * HOUR,
+        duration: 30 * 60_000,
+        after: follower.id,
+      })
+    ).body;
+    expect(gapped).toMatchObject({ linkStart: false, timeStart: 13 * HOUR });
+
+    // editing the linked event moves its linked follower but keeps the intentional gap
+    await rundown.edit({ id: linked.id, duration: 45 * 60_000 });
+    const afterEdit = await rundown.read();
+    expect(event(afterEdit, linked.id)).toMatchObject({ timeStart: firstEnd, timeEnd: firstEnd + 45 * 60_000 });
+    expect(event(afterEdit, follower.id)).toMatchObject({
+      timeStart: firstEnd + 45 * 60_000,
+      timeEnd: firstEnd + 75 * 60_000,
+    });
+    expect(event(afterEdit, gapped.id)).toMatchObject({ timeStart: 13 * HOUR, timeEnd: 13.5 * HOUR });
+
+    // an explicit opt-out stays unlinked even when no start is given
+    const unlinked = (
+      await rundown.add({ type: 'event', title: 'unlinked', duration: 60_000, linkStart: false, after: gapped.id })
+    ).body;
+    expect(unlinked).toMatchObject({ linkStart: false, timeStart: 0, timeEnd: 60_000 });
+  });
+
   test('refuses invalid additions and leaves the rundown untouched', async () => {
     const { rundown, ids } = await rundownWithEvents(['first']);
     const before = await rundown.read();

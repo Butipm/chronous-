@@ -8,17 +8,42 @@ export function getLinkedTimes(
   target: OntimeEvent,
   source: OntimeEvent,
 ): { timeStart: number; duration: number; timeEnd: number } {
-  const lockEnd = target.timeStrategy === TimeStrategy.LockEnd;
-  const lockDuration = target.timeStrategy === TimeStrategy.LockDuration;
   const newStart = source.timeEnd;
 
-  const timePatch = {
-    timeStart: newStart,
-    timeEnd: lockEnd ? target.timeEnd : calculateEnd(newStart, target.duration),
-    duration: lockDuration ? target.duration : calculateDuration(newStart, target.timeEnd),
-  };
+  if (target.timeStrategy === TimeStrategy.LockEnd) {
+    // the end stays locked on its own day; the duration follows from how far the start moved
+    const lockedDuration =
+      target.timeEnd >= target.timeStart
+        ? target.timeEnd - target.timeStart
+        : target.timeEnd + dayInMs - target.timeStart;
+    const shift = getStartShift(target.timeStart, newStart);
 
-  return timePatch;
+    if (shift > lockedDuration) {
+      // the previous event ends after the locked end, so this event has no time left
+      return { timeStart: newStart, timeEnd: newStart, duration: 0 };
+    }
+
+    return { timeStart: newStart, timeEnd: target.timeEnd, duration: lockedDuration - shift };
+  }
+
+  return {
+    timeStart: newStart,
+    timeEnd: calculateEnd(newStart, target.duration),
+    duration: target.duration,
+  };
+}
+
+/**
+ * How far a locked start moved: forward within the day when it lands after the previous start,
+ * otherwise earlier (up to half a day) or around midnight into the next day
+ */
+function getStartShift(previousStart: number, newStart: number): number {
+  if (newStart >= previousStart) {
+    return newStart - previousStart;
+  }
+
+  const earlier = previousStart - newStart;
+  return earlier <= dayInMs / 2 ? -earlier : newStart + dayInMs - previousStart;
 }
 
 function inferTimes(

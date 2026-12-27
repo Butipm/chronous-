@@ -188,4 +188,106 @@ describe('getLinkedTimes()', () => {
       duration: 10,
     });
   });
+
+  it('gives a lock end event no time left when the previous event ends after its locked end', () => {
+    const source = { timeStart: 0, timeEnd: 30, duration: 30 } as OntimeEvent;
+    const target = {
+      timeStart: 10,
+      timeEnd: 20,
+      duration: 10,
+      timeStrategy: TimeStrategy.LockEnd,
+    } as OntimeEvent;
+
+    const timePatch = getLinkedTimes(target, source);
+    expect(timePatch).toStrictEqual({
+      timeStart: 30,
+      timeEnd: 30,
+      duration: 0,
+    });
+  });
+
+  it('keeps an overnight lock end event running until its end when the previous event crosses midnight', () => {
+    const source = { timeStart: 23 * 3_600_000, timeEnd: 5 * 60_000, duration: 0 } as OntimeEvent;
+    const target = {
+      timeStart: 23 * 3_600_000 + 50 * 60_000,
+      timeEnd: 30 * 60_000,
+      duration: 40 * 60_000,
+      timeStrategy: TimeStrategy.LockEnd,
+    } as OntimeEvent;
+
+    const timePatch = getLinkedTimes(target, source);
+    expect(timePatch).toStrictEqual({
+      timeStart: 5 * 60_000,
+      timeEnd: 30 * 60_000,
+      duration: 25 * 60_000,
+    });
+  });
+
+  it('gives an overnight lock end event no time left when the previous event ends past its end', () => {
+    const source = { timeStart: 0, timeEnd: 3_600_000, duration: 0 } as OntimeEvent;
+    const target = {
+      timeStart: 23 * 3_600_000 + 50 * 60_000,
+      timeEnd: 30 * 60_000,
+      duration: 40 * 60_000,
+      timeStrategy: TimeStrategy.LockEnd,
+    } as OntimeEvent;
+
+    const timePatch = getLinkedTimes(target, source);
+    expect(timePatch).toStrictEqual({
+      timeStart: 3_600_000,
+      timeEnd: 3_600_000,
+      duration: 0,
+    });
+  });
+
+  it('clamps a lock end event overtaken by more than half a day', () => {
+    const source = { timeStart: 0, timeEnd: 23 * 3_600_000, duration: 0 } as OntimeEvent;
+    const target = {
+      timeStart: 10 * 3_600_000,
+      timeEnd: 12 * 3_600_000,
+      duration: 2 * 3_600_000,
+      timeStrategy: TimeStrategy.LockEnd,
+    } as OntimeEvent;
+
+    const timePatch = getLinkedTimes(target, source);
+    expect(timePatch).toStrictEqual({
+      timeStart: 23 * 3_600_000,
+      timeEnd: 23 * 3_600_000,
+      duration: 0,
+    });
+  });
+
+  it('keeps the remaining time of a long lock end event when the previous event ends later the same day', () => {
+    const source = { timeStart: 0, timeEnd: 15 * 3_600_000, duration: 0 } as OntimeEvent;
+    const target = {
+      timeStart: 0,
+      timeEnd: 20 * 3_600_000,
+      duration: 20 * 3_600_000,
+      timeStrategy: TimeStrategy.LockEnd,
+    } as OntimeEvent;
+
+    const timePatch = getLinkedTimes(target, source);
+    expect(timePatch).toStrictEqual({
+      timeStart: 15 * 3_600_000,
+      timeEnd: 20 * 3_600_000,
+      duration: 5 * 3_600_000,
+    });
+  });
+
+  it('extends a lock end event when the previous event ends earlier', () => {
+    const source = { timeStart: 0, timeEnd: 5, duration: 5 } as OntimeEvent;
+    const target = {
+      timeStart: 10,
+      timeEnd: 20,
+      duration: 10,
+      timeStrategy: TimeStrategy.LockEnd,
+    } as OntimeEvent;
+
+    const timePatch = getLinkedTimes(target, source);
+    expect(timePatch).toStrictEqual({
+      timeStart: 5,
+      timeEnd: 20,
+      duration: 15,
+    });
+  });
 });

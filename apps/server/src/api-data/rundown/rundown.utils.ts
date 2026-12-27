@@ -49,7 +49,12 @@ export function generateEvent(
   parent?: EntryId,
 ): OntimeEntry {
   if (isOntimeEvent(eventData)) {
-    const event = createEvent(eventData, getCueCandidate(rundown.entries, rundown.flatOrder, afterId, parent));
+    // new events link to the previous event unless the caller chose a start time or opted out
+    const linkStart = eventData.linkStart ?? eventData.timeStart == null;
+    const event = createEvent(
+      { ...eventData, linkStart },
+      getCueCandidate(rundown.entries, rundown.flatOrder, afterId, parent),
+    );
     if (!event) throw new Error('Invalid event type');
     return event;
   }
