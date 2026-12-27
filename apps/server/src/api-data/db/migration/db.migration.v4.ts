@@ -33,6 +33,8 @@ export function migrateServerPort(jsonData: Partial<DatabaseModel>): {
     timeFormat,
     language,
     auxTimerNames,
+    // this migration runs for project files that predate the saved timer feed
+    timerFeed: { url: null, enabled: false },
     app: 'ontime',
   } as Settings;
   return { db, serverPort: settings?.serverPort };

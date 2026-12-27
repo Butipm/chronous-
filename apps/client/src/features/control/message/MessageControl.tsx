@@ -7,9 +7,9 @@ import { normaliseInput } from '../../../common/components/url-feed-overlay/UrlF
 import {
   setMessage,
   useExternalMessageInput as useSecondaryMessageInput,
-  useTimerFeedUrl,
   useTimerMessageInput,
 } from '../../../common/hooks/useSocket';
+import { useTimerFeed } from '../../../common/hooks/useTimerFeed';
 import InputRow from './InputRow';
 import TimerControlsPreview from './TimerViewControl';
 
@@ -80,32 +80,36 @@ function SecondaryInput() {
 
 /**
  * A plain, always-visible counterpart to PlaybackControl's click-to-reveal Feed preview
- * trigger - same underlying feed, broadcast via message.timer.feedUrl (see setMessage.
- * timerFeedUrl), so it is also what shows on every connected Timer view, not just this panel.
- * Surfaced as an ordinary labeled field here since that is where an operator scanning this
- * panel for "where do I put a URL" naturally looks, next to the other two message fields.
- * Commits on blur or Enter rather than on every keystroke, so a URL being typed is not
- * reparsed (and rejected) one character at a time.
+ * trigger - same saved feed address (see useTimerFeed), so it is also what shows on every
+ * connected Timer view, not just this panel. Saving an address turns sharing on; clearing
+ * removes the address. Surfaced as an ordinary labeled field here since that is where an
+ * operator scanning this panel for "where do I put a URL" naturally looks, next to the other
+ * two message fields. Commits on blur or Enter rather than on every keystroke, so a URL
+ * being typed is not reparsed (and rejected) one character at a time.
  */
 function FeedUrlInput() {
-  const feedUrl = useTimerFeedUrl();
-  const onFeedChange = setMessage.timerFeedUrl;
-  const [draft, setDraft] = useState(feedUrl ?? '');
+  const { savedUrl, enabled, onSavedUrlChange } = useTimerFeed();
+  const [draft, setDraft] = useState(savedUrl ?? '');
 
-  // keep the draft in sync when the feed changes elsewhere (eg the Feed preview trigger)
+  // keep the draft in sync when the saved address changes elsewhere (eg the Feed preview trigger)
   useEffect(() => {
-    setDraft(feedUrl ?? '');
-  }, [feedUrl]);
+    setDraft(savedUrl ?? '');
+  }, [savedUrl]);
 
   const commit = () => {
     const trimmed = draft.trim();
     if (!trimmed) {
-      onFeedChange(null);
+      if (savedUrl !== null) {
+        onSavedUrlChange(null);
+      }
       return;
     }
     const normalised = normaliseInput(trimmed);
     if (normalised) {
-      onFeedChange(normalised);
+      // committing the saved address again also turns a stopped feed back on
+      if (normalised !== savedUrl || !enabled) {
+        onSavedUrlChange(normalised);
+      }
       setDraft(normalised);
     }
     // an unparseable value is left in the field uncommitted rather than silently reverted,
@@ -121,7 +125,7 @@ function FeedUrlInput() {
   };
 
   const handleClear = () => {
-    onFeedChange(null);
+    onSavedUrlChange(null);
     setDraft('');
   };
 
@@ -139,7 +143,7 @@ function FeedUrlInput() {
           onKeyDown={handleKeyDown}
           placeholder='Paste a URL to show in Feed preview (FreeShow, ProPresenter output, YouTube...)'
         />
-        {feedUrl && (
+        {savedUrl && (
           <IconButton aria-label='Clear feed URL' onClick={handleClear} variant='subtle-destructive'>
             <IoClose />
           </IconButton>

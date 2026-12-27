@@ -48,7 +48,7 @@ export type {
 export type { ProjectData } from './definitions/core/ProjectData.type.js';
 
 // ---> Settings
-export type { Settings } from './definitions/core/Settings.type.js';
+export type { Settings, TimerFeedSettings } from './definitions/core/Settings.type.js';
 
 // ---> Views
 export type { ViewSettings } from './definitions/core/Views.type.js';

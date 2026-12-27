@@ -343,6 +343,7 @@ export const demoDb: DatabaseModel = {
     timeFormat: '24',
     language: 'en',
     auxTimerNames: ['', '', ''],
+    timerFeed: { url: null, enabled: false },
   },
   viewSettings: {
     dangerColor: '#ff7300',

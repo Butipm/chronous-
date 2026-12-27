@@ -2,6 +2,7 @@ import { body } from 'express-validator';
 import { sanitiseAuxTimerNames } from 'ontime-utils';
 
 import { requestValidationFunction } from '../../middleware/validation.js';
+import { isFeedUrl, isValidTimerFeedShape } from './settings.utils.js';
 
 /**
  * @description Validates object for POST /ontime/settings/welcomedialog
@@ -29,6 +30,41 @@ export const validateSettings = [
   body('timeFormat').isString().isIn(['12', '24']).withMessage('Time format can only be "12" or "24"'),
   body('language').isString().trim().notEmpty(),
   body('auxTimerNames').isArray().withMessage('auxTimerNames must be an array').customSanitizer(sanitiseAuxTimerNames),
+  body('timerFeed')
+    .optional()
+    .isObject()
+    .withMessage('timerFeed must be an object')
+    .customSanitizer((timerFeed: unknown) => {
+      if (typeof timerFeed === 'object' && timerFeed !== null && 'url' in timerFeed) {
+        const feed = timerFeed as { url?: unknown };
+        if (typeof feed.url === 'string') {
+          return { ...feed, url: feed.url.trim() };
+        }
+      }
+      return timerFeed;
+    })
+    .custom((timerFeed: unknown) => isValidTimerFeedShape(timerFeed))
+    .withMessage('timerFeed must have an http or https url or null, and enabled as a boolean'),
+
+  requestValidationFunction,
+];
+
+/**
+ * @description Validates object for POST /ontime/settings/timer-feed
+ */
+export const validateTimerFeed = [
+  body('url')
+    .exists()
+    .withMessage('url is required')
+    .customSanitizer((value: unknown) => (typeof value === 'string' ? value.trim() : value))
+    .custom((value: unknown) => value === null || (typeof value === 'string' && isFeedUrl(value)))
+    .withMessage('url must be null or an http or https URL'),
+  body('enabled')
+    .isBoolean()
+    .withMessage('enabled must be a boolean')
+    .toBoolean()
+    .custom((enabled: boolean, { req }) => enabled === false || typeof req.body.url === 'string')
+    .withMessage('enabled requires a saved feed url'),
 
   requestValidationFunction,
 ];

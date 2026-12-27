@@ -12,7 +12,8 @@ import ViewParamsEditor from '../../common/components/view-params-editor/ViewPar
 import { useAutoTickingClock } from '../../common/hooks/useAutoTickingClock';
 import { useFadeOutOnInactivity } from '../../common/hooks/useFadeOutOnInactivity';
 import { useLocalTimer } from '../../common/hooks/useLocalTimer';
-import { setMessage, useTimerSocket } from '../../common/hooks/useSocket';
+import { useTimerSocket } from '../../common/hooks/useSocket';
+import { useTimerFeed } from '../../common/hooks/useTimerFeed';
 import { useWindowTitle } from '../../common/hooks/useWindowTitle';
 import { cx } from '../../common/utils/styleUtils';
 import { formatTime, getDefaultFormat } from '../../common/utils/time';
@@ -55,13 +56,21 @@ export default function TimerLoader() {
 }
 
 function Timer({ customFields, projectData, isMirrored, settings, viewSettings, entries }: TimerData) {
-  const { eventNext, eventNow, message, time: socketTime, clock, timerTypeNow, countToEndNow, auxTimer } = useTimerSocket();
+  const {
+    eventNext,
+    eventNow,
+    message,
+    time: socketTime,
+    clock,
+    timerTypeNow,
+    countToEndNow,
+    auxTimer,
+  } = useTimerSocket();
   // keeps counting if server updates stop arriving (phone asleep, Wi-Fi handoff)
   const time = useLocalTimer(socketTime);
-  // broadcast, not local-only - same feed shown on every connected Timer view, settable from
+  // shared, not local-only - same feed shown on every connected Timer view, settable from
   // here or from the editor's MessageControl/PlaybackControl
-  const feedUrl = message.timer.feedUrl;
-  const setFeedUrl = setMessage.timerFeedUrl;
+  const { activeUrl: feedUrl, savedUrl, onFeedChange, onSavedUrlChange } = useTimerFeed();
   const {
     hideClock,
     hideCards,
@@ -183,7 +192,13 @@ function Timer({ customFields, projectData, isMirrored, settings, viewSettings, 
       <div className='feed-trigger-row'>
         {showClock && <TimerAutoTickingClock clockFormat={timeformat} />}
         <InviteOverlay />
-        <UrlFeedOverlay feedUrl={feedUrl} onFeedChange={setFeedUrl} size={feedUrl ? 'small' : 'medium'} />
+        <UrlFeedOverlay
+          feedUrl={feedUrl}
+          savedUrl={savedUrl}
+          onFeedChange={onFeedChange}
+          onSavedUrlChange={onSavedUrlChange}
+          size={feedUrl ? 'small' : 'medium'}
+        />
       </div>
 
       {feedUrl ? (

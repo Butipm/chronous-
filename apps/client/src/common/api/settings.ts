@@ -1,5 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { PortInfo, Settings } from 'ontime-types';
+import { PortInfo, Settings, TimerFeedSettings } from 'ontime-types';
 
 import { apiEntryUrl } from './constants';
 import type { RequestOptions } from './requestOptions';
@@ -19,6 +19,13 @@ export async function getSettings(options?: RequestOptions): Promise<Settings> {
  */
 export async function postSettings(data: Settings): Promise<AxiosResponse<Settings>> {
   return axios.post(settingsPath, data);
+}
+
+/**
+ * HTTP request to save the shared timer feed address and whether it is being shared
+ */
+export async function postTimerFeed(timerFeed: TimerFeedSettings): Promise<AxiosResponse<Settings>> {
+  return axios.post(`${settingsPath}/timer-feed`, timerFeed);
 }
 
 /**

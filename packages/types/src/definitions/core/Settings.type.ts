@@ -1,5 +1,12 @@
 import type { TimeFormat } from './TimeFormat.type.js';
 
+export type TimerFeedSettings = {
+  /** Saved address for the shared timer feed. Kept when sharing is turned off */
+  url: string | null;
+  /** Whether the saved address is currently shared to every connected screen */
+  enabled: boolean;
+};
+
 export type Settings = {
   version: string;
   editorKey: null | string;
@@ -11,4 +18,5 @@ export type Settings = {
    * An empty string means the timer is unnamed and consumers show the default label
    */
   auxTimerNames: [string, string, string];
+  timerFeed: TimerFeedSettings;
 };

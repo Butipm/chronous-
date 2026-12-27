@@ -82,6 +82,7 @@ export function migrateSettings(jsonData: object): (Settings & { serverPort: num
       timeFormat,
       language,
       auxTimerNames: ['', '', ''],
+      timerFeed: { url: null, enabled: false },
     };
   }
 }

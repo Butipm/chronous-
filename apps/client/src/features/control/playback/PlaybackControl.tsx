@@ -4,7 +4,8 @@ import { IoChevronDown, IoChevronUp, IoSettingsOutline } from 'react-icons/io5';
 import IconButton from '../../../common/components/buttons/IconButton';
 import Tooltip from '../../../common/components/tooltip/Tooltip';
 import UrlFeedOverlay, { FeedFrame } from '../../../common/components/url-feed-overlay/UrlFeedOverlay';
-import { setMessage, useAuxTimersActive, usePlaybackControl, useTimerFeedUrl } from '../../../common/hooks/useSocket';
+import { useAuxTimersActive, usePlaybackControl } from '../../../common/hooks/useSocket';
+import { useTimerFeed } from '../../../common/hooks/useTimerFeed';
 import useAppSettingsNavigation from '../../app-settings/useAppSettingsNavigation';
 import AddTime from './add-time/AddTime';
 import { AuxTimer } from './aux-timer/AuxTimer';
@@ -19,9 +20,8 @@ export default function PlaybackControl() {
   const { setLocation } = useAppSettingsNavigation();
   const [collapsed, setCollapsed] = useLocalStorage({ key: 'ontime-aux-timers-collapsed', defaultValue: false });
   const isAuxTimerActive = useAuxTimersActive();
-  // broadcast, not local-only - same feed shown on every connected Timer view
-  const feedUrl = useTimerFeedUrl();
-  const setFeedUrl = setMessage.timerFeedUrl;
+  // shared, not local-only - same feed shown on every connected Timer view
+  const { activeUrl: feedUrl, savedUrl, onFeedChange, onSavedUrlChange } = useTimerFeed();
 
   return (
     <div className={style.mainContainer}>
@@ -36,7 +36,13 @@ export default function PlaybackControl() {
       />
       <div className={style.auxHeader}>
         <span className={style.label}>Feed preview</span>
-        <UrlFeedOverlay feedUrl={feedUrl} onFeedChange={setFeedUrl} size={feedUrl ? 'small' : 'medium'} />
+        <UrlFeedOverlay
+          feedUrl={feedUrl}
+          savedUrl={savedUrl}
+          onFeedChange={onFeedChange}
+          onSavedUrlChange={onSavedUrlChange}
+          size={feedUrl ? 'small' : 'medium'}
+        />
       </div>
       {feedUrl && (
         <div className={style.feedPreview}>

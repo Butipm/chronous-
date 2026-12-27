@@ -11,8 +11,10 @@
 
   display: flex;
   align-items: center;
+  gap: 0.15rem;
 
-  .url-feed-overlay__handle {
+  .url-feed-overlay__handle,
+  .url-feed-overlay__edit {
     // Was 0.35 - genuinely hard to notice against the dark editor background
     // without already knowing to look for/hover it (confirmed: a real user
     // did not see the "Feed preview" trigger at all, not just found it
@@ -23,7 +25,9 @@
   }
 
   &:hover .url-feed-overlay__handle,
-  &.url-feed-overlay--expanded .url-feed-overlay__handle {
+  &:hover .url-feed-overlay__edit,
+  &.url-feed-overlay--expanded .url-feed-overlay__handle,
+  &.url-feed-overlay--expanded .url-feed-overlay__edit {
     opacity: 1;
   }
 }
@@ -44,6 +48,16 @@
   padding: 0.35rem 0.5rem;
   box-shadow: rgba(0, 0, 0, 0.35) 0 2px 8px 0;
   max-width: calc(100vw - 3rem - var(--pwa-safe-area-right));
+}
+
+.url-feed-overlay__error {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0.5rem;
+  color: #ff8a80;
+  font-family: var(--font-family-override, $viewer-font-family);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .url-feed-overlay__input {

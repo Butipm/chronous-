@@ -13,6 +13,8 @@ import { DeepPartial } from 'ts-essentials';
 import { socket } from '../adapters/WebsocketAdapter.js';
 import { getCurrentRundown, getProjectCustomFields } from '../api-data/rundown/rundown.dao.js';
 import { editEntry } from '../api-data/rundown/rundown.service.js';
+import { editTimerFeed, getSettings } from '../api-data/settings/settings.dao.js';
+import { isFeedUrl } from '../api-data/settings/settings.utils.js';
 import { ONTIME_VERSION } from '../ONTIME_VERSION.js';
 import { auxTimerService } from '../services/aux-timer-service/auxTimer.service.js';
 import { customTimerService } from '../services/aux-timer-service/customTimer.service.js';
@@ -90,7 +92,7 @@ const actionHandlers: Record<ApiActionTag, ActionHandler> = {
     return { payload: 'success' };
   },
   /* Message Service */
-  message: (payload) => {
+  message: async (payload) => {
     assert.isObject(payload);
 
     const patch: DeepPartial<MessageState> = {
@@ -98,7 +100,23 @@ const actionHandlers: Record<ApiActionTag, ActionHandler> = {
       secondary: 'secondary' in payload ? validateMessage(payload.secondary) : undefined,
     };
 
+    // a feed address set through the message API updates the same saved address and sharing state;
+    // validate and persist it before anything reaches the runtime broadcast
+    let feedUrl: string | null | undefined;
+    if (patch.timer && 'feedUrl' in patch.timer) {
+      feedUrl = patch.timer.feedUrl ?? null;
+      if (feedUrl !== null && !isFeedUrl(feedUrl)) {
+        throw new Error('Invalid feed URL');
+      }
+      const { timerFeed } = getSettings();
+      await editTimerFeed(feedUrl === null ? { ...timerFeed, enabled: false } : { url: feedUrl, enabled: true });
+      delete patch.timer.feedUrl;
+    }
+
     const newMessage = messageService.patch(patch);
+    if (feedUrl !== undefined) {
+      return { payload: messageService.patch({ timer: { feedUrl } }) };
+    }
     return { payload: newMessage };
   },
   /* Playback */

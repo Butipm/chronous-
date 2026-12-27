@@ -245,6 +245,12 @@ export const startServer = async (): Promise<{ message: string; serverPort: numb
   // initialise message service
   messageService.init(eventStore.set, eventStore.get);
 
+  // restore the shared timer feed saved in the project
+  const savedFeed = getDataProvider().getSettings().timerFeed;
+  if (savedFeed.enabled && savedFeed.url) {
+    messageService.patch({ timer: { feedUrl: savedFeed.url } });
+  }
+
   // apply the restore point if it exists
   runtimeService.init(restorePoint);
 

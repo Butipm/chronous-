@@ -17,6 +17,7 @@ describe('parseSettings()', () => {
       timeFormat: '24',
       language: 'en',
       auxTimerNames: ['', '', ''],
+      timerFeed: { url: null, enabled: false },
     });
   });
 
@@ -25,5 +26,37 @@ describe('parseSettings()', () => {
       settings: { version: '1', auxTimerNames: ['Speaker'] } as unknown as Settings,
     });
     expect(result.auxTimerNames).toStrictEqual(['Speaker', '', '']);
+  });
+
+  it('carries a saved timer feed address and sharing state through', () => {
+    const result = parseSettings({
+      settings: {
+        version: '1',
+        timerFeed: { url: 'http://192.168.1.20:5505/', enabled: true },
+      } as unknown as Settings,
+    });
+    expect(result.timerFeed).toStrictEqual({ url: 'http://192.168.1.20:5505/', enabled: true });
+  });
+
+  it('keeps the saved address when sharing was turned off', () => {
+    const result = parseSettings({
+      settings: {
+        version: '1',
+        timerFeed: { url: 'http://localhost:5505/', enabled: false },
+      } as unknown as Settings,
+    });
+    expect(result.timerFeed).toStrictEqual({ url: 'http://localhost:5505/', enabled: false });
+  });
+
+  it('drops an unsupported feed address and cannot enable an empty one', () => {
+    const invalid = parseSettings({
+      settings: { version: '1', timerFeed: { url: 'javascript:alert(1)', enabled: true } } as unknown as Settings,
+    });
+    expect(invalid.timerFeed).toStrictEqual({ url: null, enabled: false });
+
+    const empty = parseSettings({
+      settings: { version: '1', timerFeed: { url: null, enabled: true } } as unknown as Settings,
+    });
+    expect(empty.timerFeed).toStrictEqual({ url: null, enabled: false });
   });
 });

@@ -1,7 +1,7 @@
 import { copyFile } from 'fs/promises';
 import { join } from 'path';
 
-import { DatabaseModel, LogOrigin, ProjectFileListResponse, RefetchKey } from 'ontime-types';
+import { DatabaseModel, LogOrigin, ProjectFileListResponse, RefetchKey, Settings } from 'ontime-types';
 import { getErrorMessage, getFirstRundown, isObjectEmpty, withoutUndefinedValues } from 'ontime-utils';
 
 import { parseCustomFields } from '../../api-data/custom-fields/customFields.parser.js';
@@ -10,6 +10,7 @@ import * as logger from '../../api-data/logs/logs.service.js';
 import { getCurrentRundown } from '../../api-data/rundown/rundown.dao.js';
 import { parseRundowns } from '../../api-data/rundown/rundown.parser.js';
 import { initRundown, mergeCustomFields } from '../../api-data/rundown/rundown.service.js';
+import { activeFeedUrl, sanitiseTimerFeed } from '../../api-data/settings/settings.utils.js';
 import { getDataProvider, getFileToRead, initPersistence } from '../../classes/data-provider/DataProvider.js';
 import { safeMerge } from '../../classes/data-provider/DataProvider.utils.js';
 import { makeNewProject } from '../../models/dataModel.js';
@@ -30,6 +31,7 @@ import {
 import { getLastLoaded, isLastLoadedProject, setLastLoaded } from '../app-state-service/appState.service.js';
 import { auxTimerService } from '../aux-timer-service/auxTimer.service.js';
 import { notifyChange } from '../change-service/change.service.js';
+import * as messageService from '../message-service/message.service.js';
 import { runtimeService } from '../runtime-service/runtime.service.js';
 import {
   doesProjectExist,
@@ -89,6 +91,8 @@ async function loadProject(projectData: DatabaseModel, fileName: string, rundown
 
   // the aux timers are not part of the runtime reload, see loadNames
   auxTimerService.loadNames(projectData.settings.auxTimerNames);
+  // the shared timer feed follows the loaded project's saved address and sharing state
+  messageService.patch({ timer: { feedUrl: activeFeedUrl(projectData.settings) } });
 
   // load the rundown given by key otherwise load the first in the project
   const rundown =
@@ -360,12 +364,22 @@ export async function patchCurrentProject(data: Partial<DatabaseModel>) {
   // we can pass some stuff straight to the data provider
   // callers list every section, so we only merge when a section has a value
   const patchedSections = withoutUndefinedValues(rest);
+  if (patchedSections.settings) {
+    // settings come from an untrusted payload: keep the stored feed when absent and sanitise it when present
+    const storedFeed = getDataProvider().getSettings().timerFeed;
+    const incoming = patchedSections.settings as Partial<Settings>;
+    patchedSections.settings = {
+      ...patchedSections.settings,
+      timerFeed: incoming.timerFeed === undefined ? storedFeed : sanitiseTimerFeed(incoming.timerFeed, storedFeed),
+    };
+  }
   if (!isObjectEmpty(patchedSections)) {
     await getDataProvider().mergeIntoData(patchedSections);
   }
 
   if (rest.settings) {
     auxTimerService.loadNames(getDataProvider().getSettings().auxTimerNames);
+    messageService.patch({ timer: { feedUrl: activeFeedUrl(getDataProvider().getSettings()) } });
   }
 
   // the rundown depends on custom fields
