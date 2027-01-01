@@ -5,7 +5,7 @@ export const defaultDemoHtml = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-    <title>ontime demo</title>
+    <title>Chronous demo</title>
     <style>
       body {
         margin: 0;
@@ -47,10 +47,10 @@ export const defaultDemoHtml = `<!doctype html>
         gap: 7px;
       }
 
-      .logo-title img {
+      .logo-title .logo-mark {
         width: 28px;
         height: 28px;
-        object-fit: contain;
+        flex: 0 0 auto;
       }
 
       .card {
@@ -104,11 +104,13 @@ export const defaultDemoHtml = `<!doctype html>
   <body>
     <header class="title-card">
       <div class="logo-title">
-        <img
-          src="https://www.getontime.no/images/icons/ontime-logo.png"
-          alt="Chronous logo"
-          onerror="this.style.display = 'none'"
-        />
+        <svg class="logo-mark" viewBox="0 0 192 192" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="192" height="192" rx="42" fill="#000926" />
+          <circle cx="96" cy="96" r="68" stroke="#578AF4" stroke-width="14" />
+          <path d="M96 47V96" stroke="#578AF4" stroke-width="14" stroke-linecap="round" />
+          <path d="M96 96H142" stroke="#AFC4FF" stroke-width="14" stroke-linecap="round" />
+          <circle cx="96" cy="96" r="10" fill="#578AF4" />
+        </svg>
         <h1 class="title">Chronous demo</h1>
       </div>
       <div>
@@ -116,7 +118,7 @@ export const defaultDemoHtml = `<!doctype html>
         <span id="clock">-</span>
       </div>
       <nav>
-        <a href="https://docs.getontime.no/api/data/runtime-data" target="_blank">Help? See docs</a>
+        <a href="https://github.com/Butipm/chronous-" target="_blank" rel="noreferrer">Chronous on GitHub</a>
       </nav>
     </header>
 
@@ -204,7 +206,7 @@ export const defaultDemoHtml = `<!doctype html>
 
     <script>
       const isSecure = window.location.protocol === 'https:';
-      const userProvidedSocketUrl = \`\${isSecure ? 'wss' : 'ws'}://\${window.location.host}\${getStageHash()}/ws\`;
+      const userProvidedSocketUrl = \`\${isSecure ? 'wss' : 'ws'}://\${window.location.host}/ws\`;
 
       connectSocket();
 
@@ -238,13 +240,13 @@ export const defaultDemoHtml = `<!doctype html>
         websocket.onmessage = (event) => {
           const { tag, payload } = JSON.parse(event.data);
           if (tag === 'runtime-data') {
-            handleOntimePayload(payload);
+            handleChronousPayload(payload);
           }
         };
       }
 
       let localData = {};
-      function handleOntimePayload(payload) {
+      function handleChronousPayload(payload) {
         localData = { ...localData, ...payload };
 
         if ('clock' in payload) updateDOM('clock', formatTimer(payload.clock));
@@ -289,16 +291,6 @@ export const defaultDemoHtml = `<!doctype html>
 
       function formatObject(data) {
         return JSON.stringify(data, null, 2);
-      }
-
-      function getStageHash() {
-        const href = window.location.href;
-        if (!href.includes('getontime.no')) {
-          return '';
-        }
-        const hash = href.split('/');
-        const stageHash = hash.at(3);
-        return stageHash ? \`/\${stageHash}\` : '';
       }
     </script>
   </body>

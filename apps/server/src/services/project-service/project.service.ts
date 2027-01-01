@@ -17,7 +17,7 @@ import { makeNewProject } from '../../models/dataModel.js';
 import { demoDb } from '../../models/demoProject.js';
 import { config } from '../../setup/config.js';
 import { publicDir } from '../../setup/index.js';
-import { populateOntimeLogo } from '../../setup/loadOntimeLogo.js';
+import { populateChronousLogo } from '../../setup/loadChronousLogo.js';
 import {
   appendToName,
   deleteFile,
@@ -119,7 +119,7 @@ async function loadProject(projectData: DatabaseModel, fileName: string, rundown
  * Loads the demo project
  */
 export async function loadDemoProject(): Promise<string> {
-  populateOntimeLogo();
+  populateChronousLogo();
   return createProject(config.demoProject, demoDb);
 }
 

@@ -1,11 +1,11 @@
 /**
- * Agent-facing Ontime MCP documentation.
+ * Agent-facing Chronous MCP documentation.
  *
  * Tool field schemas (EVENT_TIMER_FIELDS, EVENT_WRITABLE_FIELDS) and the schema resource
- * (ONTIME_SCHEMA_MARKDOWN) are maintained here so tool descriptions, prompt guidance,
+ * (CHRONOUS_SCHEMA_MARKDOWN) are maintained here so tool descriptions, prompt guidance,
  * and the agent-readable reference document use the same wording.
  *
- * Canonical type definitions live in packages/types/src/definitions/core/OntimeEntry.ts.
+ * Canonical entry type definitions live in packages/types/src/definitions/core/.
  * Keep this file concise and update it when MCP-exposed fields change.
  */
 
@@ -50,7 +50,7 @@ export const EVENT_WRITABLE_FIELDS = {
   colour: {
     type: 'string',
     description:
-      'Hex colour (#RRGGBB) for visual grouping — ask the user what colour convention they use, and prefer the default Chronous palette from ontime://style-guide so colours match the editor swatches',
+      'Hex colour (#RRGGBB) for visual grouping — ask the user what colour convention they use, and prefer the default Chronous palette from chronous://style-guide so colours match the editor swatches',
   },
   skip: { type: 'boolean', description: 'If true, event is skipped during playback' },
   flag: {
@@ -61,7 +61,7 @@ export const EVENT_WRITABLE_FIELDS = {
     type: 'object',
     additionalProperties: { type: 'string' },
     description:
-      'Custom field values keyed by project field key, e.g. { "Camera": "CAM 2" }. Keys are case-sensitive — get them with ontime_get_custom_fields, and create missing fields with ontime_create_custom_field.',
+      'Custom field values keyed by project field key, e.g. { "Camera": "CAM 2" }. Keys are case-sensitive — get them with chronous_get_custom_fields, and create missing fields with chronous_create_custom_field.',
   },
   ...EVENT_TIMER_FIELDS,
 } as const;
@@ -70,15 +70,15 @@ export const RUNDOWN_TARGET_FIELD = {
   rundownId: {
     type: 'string',
     description:
-      'Optional target rundown ID. Omit to target the currently loaded live rundown; provide an ID from ontime_list_rundowns to edit a background rundown without loading it.',
+      'Optional target rundown ID. Omit to target the currently loaded live rundown; provide an ID from chronous_list_rundowns to edit a background rundown without loading it.',
   },
 } as const;
 
 // ---- Agent-readable schema document ----
-// Served at ontime://schema. Agents read this once per session to orient themselves
+// Served at chronous://schema. Agents read this once per session to orient themselves
 // before issuing tool calls.
 
-export const ONTIME_SCHEMA_MARKDOWN = `# Chronous data model
+export const CHRONOUS_SCHEMA_MARKDOWN = `# Chronous data model
 
 A concise reference for how Chronous structures rundowns, events, and related data.
 
@@ -92,7 +92,7 @@ Rundown {
   title: string
   order: EntryId[]       // top-level entry order
   flatOrder: EntryId[]   // includes entries nested in groups
-  entries: { [id: EntryId]: OntimeEntry }
+  entries: { [id: EntryId]: Entry }
   revision: number
 }
 \`\`\`
@@ -101,7 +101,7 @@ Rundown {
 
 There are four entry types discriminated by \`type\`:
 
-### \`event\` — OntimeEvent (a timed show item)
+### \`event\` — timed show item
 \`\`\`
 {
   type: 'event'
@@ -132,12 +132,12 @@ There are four entry types discriminated by \`type\`:
 }
 \`\`\`
 
-### \`delay\` — OntimeDelay (schedule shift applied to following events)
+### \`delay\` — schedule shift applied to following events
 \`\`\`
 { type: 'delay', id, duration: number, parent: EntryId | null }
 \`\`\`
 
-### \`group\` — OntimeGroup (nested container of entries)
+### \`group\` — nested container of entries
 \`\`\`
 {
   type: 'group'
@@ -157,9 +157,9 @@ There are four entry types discriminated by \`type\`:
 \`\`\`
 MCP entry creation accepts title plus optional colour, note, custom values and targetDuration for groups. In batch creation, a group may also include \`children\` to create child events, milestones or delays inside the group. Groups cannot be nested.
 
-For existing entries, use \`ontime_group_entries\` to create a group from top-level non-group entries, and \`ontime_ungroup_entry\` to dissolve a group back into top-level entries. Use \`ontime_reorder_entry\` only for targeted moves into, out of, or around an existing group.
+For existing entries, use \`chronous_group_entries\` to create a group from top-level non-group entries, and \`chronous_ungroup_entry\` to dissolve a group back into top-level entries. Use \`chronous_reorder_entry\` only for targeted moves into, out of, or around an existing group.
 
-### \`milestone\` — OntimeMilestone (marker with no timer)
+### \`milestone\` — marker with no timer
 \`\`\`
 { type: 'milestone', id, cue, title, note, colour, custom, parent: EntryId | null }
 \`\`\`
@@ -176,78 +176,78 @@ Examples:
 - Duration of 45 min = 2700000
 
 ## Custom fields
-Custom fields are project-scoped definitions. Get definitions at \`ontime://project/custom-fields\` or with \`ontime_get_custom_fields\`.
+Custom fields are project-scoped definitions. Get definitions at \`chronous://project/custom-fields\` or with \`chronous_get_custom_fields\`.
 Events, milestones and groups store values at \`entry.custom[fieldKey]\`.
 
 Managing field definitions:
-- Read: \`ontime_get_custom_fields\` — returns \`{ [key]: { label, type, colour } }\`
-- Create: \`ontime_create_custom_field { label, type, colour }\` — key is auto-derived from label (spaces → underscores). Returns \`{ key, customFields }\`.
-- Rename/recolour: \`ontime_update_custom_field { key, label?, colour? }\` — renaming the label changes the derived key and cascades to all entry references across all rundowns. Type cannot be changed.
-- Delete: \`ontime_delete_custom_field { key }\` — removes the field definition and its values from every entry in all rundowns. Destructive, confirm first.
+- Read: \`chronous_get_custom_fields\` — returns \`{ [key]: { label, type, colour } }\`
+- Create: \`chronous_create_custom_field { label, type, colour }\` — key is auto-derived from label (spaces → underscores). Returns \`{ key, customFields }\`.
+- Rename/recolour: \`chronous_update_custom_field { key, label?, colour? }\` — renaming the label changes the derived key and cascades to all entry references across all rundowns. Type cannot be changed.
+- Delete: \`chronous_delete_custom_field { key }\` — removes the field definition and its values from every entry in all rundowns. Destructive, confirm first.
 
 Keys are case-sensitive. When setting \`custom\` values, reuse an existing field when it covers the concept; otherwise create the missing field — creation is non-destructive and needs no confirmation. Rename and delete are the destructive operations: confirm those with the user.
 
 ## Targeting rundowns
 Entry read/write tools accept an optional \`rundownId\`.
 - Omit \`rundownId\` to target the currently loaded live rundown.
-- Pass a rundown ID from \`ontime_list_rundowns\` to edit a background rundown without loading it.
-- Loading a rundown with \`ontime_load_rundown\` switches the live rundown and resets runtime state; do not load a rundown just to edit it in the background.
+- Pass a rundown ID from \`chronous_list_rundowns\` to edit a background rundown without loading it.
+- Loading a rundown with \`chronous_load_rundown\` switches the live rundown and resets runtime state; do not load a rundown just to edit it in the background.
 
 ## Playback states (runtime only)
 \`'stop' | 'play' | 'pause' | 'armed' | 'roll'\`
 When playback is not \`stop\`, mutations to the loaded rundown affect the live rundown immediately, so confirm with the user before editing. Mutations to a background rundown using \`rundownId\` do not interrupt playback.
 
 ## Available resources
-- \`ontime://schema\` — this document
-- \`ontime://style-guide\` — rundown design best practices: grouping, colour palette, cue naming, custom field usage. Read before creating or restyling a rundown.
-- \`ontime://views\` — Chronous's role-specific views, URL parameters, URL presets, and custom views. Read when recommending how a team member should follow or edit the show.
-- \`ontime://rundown/current\` — the currently loaded rundown (JSON)
-- \`ontime://rundowns\` — all rundowns in the project (JSON)
-- \`ontime://project/info\` — project metadata (JSON)
-- \`ontime://project/custom-fields\` — custom field definitions (JSON)
-- \`ontime://docs\` — index of Chronous documentation topics with URLs
+- \`chronous://schema\` — this document
+- \`chronous://style-guide\` — rundown design best practices: grouping, colour palette, cue naming, custom field usage. Read before creating or restyling a rundown.
+- \`chronous://views\` — Chronous's role-specific views, URL parameters, URL presets, and custom views. Read when recommending how a team member should follow or edit the show.
+- \`chronous://rundown/current\` — the currently loaded rundown (JSON)
+- \`chronous://rundowns\` — all rundowns in the project (JSON)
+- \`chronous://project/info\` — project metadata (JSON)
+- \`chronous://project/custom-fields\` — custom field definitions (JSON)
+- \`chronous://docs\` — index of Chronous documentation topics with URLs
 
 ## Further reading
-Full Chronous documentation: **https://docs.getontime.no**
+Full Chronous documentation: **https://github.com/Butipm/chronous-
 `;
 
 // ---- Documentation index ----
-// Served at ontime://docs. Agents read this when they need to point users to official docs.
+// Served at chronous://docs. Agents read this when they need to point users to official docs.
 
-export const ONTIME_DOCS_MARKDOWN = `# Chronous Documentation Index
+export const CHRONOUS_DOCS_MARKDOWN = `# Chronous Documentation Index
 
-Main site: https://docs.getontime.no
+Main site: https://github.com/Butipm/chronous-
 
 ## Getting started
-- Installation & setup: https://docs.getontime.no/installation/
+- Installation & setup: https://github.com/Butipm/chronous-
 
 ## Core concepts
-- Rundown: https://docs.getontime.no/concepts/rundown/
-- Timer types (count-down, count-up, clock, none): https://docs.getontime.no/concepts/timer/
-- Time entry format: https://docs.getontime.no/concepts/time-entry/
-- Event actions (end action, link start): https://docs.getontime.no/concepts/event-actions/
-- Delays and blocks: https://docs.getontime.no/concepts/delays-and-blocks/
+- Rundown: https://github.com/Butipm/chronous-
+- Timer types (count-down, count-up, clock, none): https://github.com/Butipm/chronous-
+- Time entry format: https://github.com/Butipm/chronous-
+- Event actions (end action, link start): https://github.com/Butipm/chronous-
+- Delays and blocks: https://github.com/Butipm/chronous-
 
 ## Features
-- Custom fields: https://docs.getontime.no/features/custom-fields/
-- Automations (triggers, filters, outputs): https://docs.getontime.no/features/automations/
-- URL presets / shared views: https://docs.getontime.no/features/url-presets/
-- HTTP Integration: https://docs.getontime.no/api/http/
-- OSC Integration: https://docs.getontime.no/api/osc/
-- Make custom views: https://docs.getontime.no/features/custom-views/
+- Custom fields: https://github.com/Butipm/chronous-
+- Automations (triggers, filters, outputs): https://github.com/Butipm/chronous-
+- URL presets / shared views: https://github.com/Butipm/chronous-
+- HTTP Integration: https://github.com/Butipm/chronous-
+- OSC Integration: https://github.com/Butipm/chronous-
+- Make custom views: https://github.com/Butipm/chronous-
 
 ## Views
-- Configuring views: https://docs.getontime.no/quick-tips/configuring-views/
-- Operator view: https://docs.getontime.no/interface/production/operator/
-- Cuesheet: https://docs.getontime.no/interface/production/cuesheet/
-- Render views in third-party apps: https://docs.getontime.no/quick-tips/render-elsewhere/
+- Configuring views: https://github.com/Butipm/chronous-
+- Operator view: https://github.com/Butipm/chronous-
+- Cuesheet: https://github.com/Butipm/chronous-
+- Render views in third-party apps: https://github.com/Butipm/chronous-
 
 ## Quick tips
-- Managing delays: https://docs.getontime.no/quick-tips/managing-delays/
-- Smart time entry: https://docs.getontime.no/quick-tips/smart-time-entry/
+- Managing delays: https://github.com/Butipm/chronous-
+- Smart time entry: https://github.com/Butipm/chronous-
 
 ## Helpful references
-- Chronous Cloud: https://docs.getontime.no/ontime-cloud/
-- Connect to companion module: https://docs.getontime.no/additional-notes/companion-module/
-- Import data from spreadsheets: https://docs.getontime.no/features/import-spreadsheet/
+- Chronous Cloud: https://github.com/Butipm/chronous-
+- Connect to companion module: https://github.com/Butipm/chronous-
+- Import data from spreadsheets: https://github.com/Butipm/chronous-
 `;

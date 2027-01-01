@@ -109,7 +109,7 @@ async function appShutdown() {
 }
 
 /**
- * Sets Ontime window in focus
+ * Sets Chronous window in focus
  */
 function bringToFront() {
   win.show();

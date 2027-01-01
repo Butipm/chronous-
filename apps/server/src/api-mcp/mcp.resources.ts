@@ -4,20 +4,20 @@ import { getProjectData } from '../api-data/project-data/projectData.dao.js';
 import { getCurrentRundown, getProjectCustomFields } from '../api-data/rundown/rundown.dao.js';
 import { normalisedToRundownArray } from '../api-data/rundown/rundown.utils.js';
 import { getDataProvider } from '../classes/data-provider/DataProvider.js';
-import { ONTIME_STYLE_GUIDE_MARKDOWN, ONTIME_VIEWS_MARKDOWN } from './mcp.guides.js';
-import { ONTIME_DOCS_MARKDOWN, ONTIME_SCHEMA_MARKDOWN } from './mcp.schema.js';
+import { CHRONOUS_STYLE_GUIDE_MARKDOWN, CHRONOUS_VIEWS_MARKDOWN } from './mcp.guides.js';
+import { CHRONOUS_DOCS_MARKDOWN, CHRONOUS_SCHEMA_MARKDOWN } from './mcp.schema.js';
 
 export const RESOURCE_DEFINITIONS: ListResourcesResult['resources'] = [
   {
-    uri: 'ontime://schema',
-    name: 'ontime-schema',
+    uri: 'chronous://schema',
+    name: 'chronous-schema',
     title: 'Chronous data model reference',
     description:
       'Markdown reference for rundown structure, event fields, time format, and entry types. Read once per session to ground tool calls in the correct data model.',
     mimeType: 'text/markdown',
   },
   {
-    uri: 'ontime://rundown/current',
+    uri: 'chronous://rundown/current',
     name: 'current-rundown',
     title: 'Currently loaded rundown',
     description:
@@ -25,21 +25,21 @@ export const RESOURCE_DEFINITIONS: ListResourcesResult['resources'] = [
     mimeType: 'application/json',
   },
   {
-    uri: 'ontime://rundowns',
+    uri: 'chronous://rundowns',
     name: 'project-rundowns',
     title: 'All rundowns in the project',
     description: 'List of every rundown stored in the current project file, plus the ID of the one currently loaded.',
     mimeType: 'application/json',
   },
   {
-    uri: 'ontime://project/info',
+    uri: 'chronous://project/info',
     name: 'project-info',
     title: 'Project metadata',
     description: 'Project title, description, URL, info, logo, and custom header fields.',
     mimeType: 'application/json',
   },
   {
-    uri: 'ontime://project/custom-fields',
+    uri: 'chronous://project/custom-fields',
     name: 'project-custom-fields',
     title: 'Custom field definitions',
     description:
@@ -47,41 +47,41 @@ export const RESOURCE_DEFINITIONS: ListResourcesResult['resources'] = [
     mimeType: 'application/json',
   },
   {
-    uri: 'ontime://style-guide',
-    name: 'ontime-style-guide',
+    uri: 'chronous://style-guide',
+    name: 'chronous-style-guide',
     title: 'Rundown style guide',
     description:
       'Best practices for tidy, easy-to-read rundowns: grouping, colour conventions and the default Chronous palette, cue naming, custom fields vs notes, timing hygiene. Read before creating or restyling a rundown.',
     mimeType: 'text/markdown',
   },
   {
-    uri: 'ontime://views',
-    name: 'ontime-views',
+    uri: 'chronous://views',
+    name: 'chronous-views',
     title: 'Views and sharing guide',
     description:
       'What each Chronous view (timer, backstage, operator, cuesheet, timeline, countdown, studio clock, project info) is for, key URL parameters, URL presets, and custom views. Read when recommending how a team member should follow or edit the show.',
     mimeType: 'text/markdown',
   },
   {
-    uri: 'ontime://docs',
-    name: 'ontime-docs',
+    uri: 'chronous://docs',
+    name: 'chronous-docs',
     title: 'Chronous documentation index',
     description:
-      'Curated index of Chronous documentation topics with direct links to https://docs.getontime.no. Read this when you need to understand a concept in more depth or want to point the user to official documentation.',
+      'Curated index of Chronous documentation topics with direct links to https://github.com/Butipm/chronous- Read this when you need to understand a concept in more depth or want to point the user to official documentation.',
     mimeType: 'text/markdown',
   },
 ];
 
 const RESOURCE_READERS: Record<string, { mimeType: string; read: () => string }> = {
-  'ontime://schema': { mimeType: 'text/markdown', read: () => ONTIME_SCHEMA_MARKDOWN },
-  'ontime://style-guide': { mimeType: 'text/markdown', read: () => ONTIME_STYLE_GUIDE_MARKDOWN },
-  'ontime://views': { mimeType: 'text/markdown', read: () => ONTIME_VIEWS_MARKDOWN },
-  'ontime://docs': { mimeType: 'text/markdown', read: () => ONTIME_DOCS_MARKDOWN },
-  'ontime://rundown/current': {
+  'chronous://schema': { mimeType: 'text/markdown', read: () => CHRONOUS_SCHEMA_MARKDOWN },
+  'chronous://style-guide': { mimeType: 'text/markdown', read: () => CHRONOUS_STYLE_GUIDE_MARKDOWN },
+  'chronous://views': { mimeType: 'text/markdown', read: () => CHRONOUS_VIEWS_MARKDOWN },
+  'chronous://docs': { mimeType: 'text/markdown', read: () => CHRONOUS_DOCS_MARKDOWN },
+  'chronous://rundown/current': {
     mimeType: 'application/json',
     read: () => JSON.stringify(getCurrentRundown()),
   },
-  'ontime://rundowns': {
+  'chronous://rundowns': {
     mimeType: 'application/json',
     read: () => {
       const rundowns = normalisedToRundownArray(getDataProvider().getProjectRundowns());
@@ -89,11 +89,11 @@ const RESOURCE_READERS: Record<string, { mimeType: string; read: () => string }>
       return JSON.stringify({ loaded, rundowns });
     },
   },
-  'ontime://project/info': {
+  'chronous://project/info': {
     mimeType: 'application/json',
     read: () => JSON.stringify(getProjectData()),
   },
-  'ontime://project/custom-fields': {
+  'chronous://project/custom-fields': {
     mimeType: 'application/json',
     read: () => JSON.stringify(getProjectCustomFields()),
   },

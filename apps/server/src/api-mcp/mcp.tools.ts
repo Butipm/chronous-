@@ -65,23 +65,23 @@ const WRITE_DESTRUCTIVE = {
 export const TOOL_DEFINITIONS = [
   // --- Rundown read ---
   {
-    name: 'ontime_get_rundown',
+    name: 'chronous_get_rundown',
     description:
-      'Get a rundown. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to read a background rundown. Returns { order: EntryId[], entries: { [id]: OntimeEntry } }. If the rundown exceeds 25 000 chars, returns only the order array with a warning — fetch individual entries with ontime_get_entry.',
+      'Get a rundown. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to read a background rundown. Returns { order: EntryId[], entries: { [id]: Entry } }. If the rundown exceeds 25 000 chars, returns only the order array with a warning — fetch individual entries with chronous_get_entry.',
     inputSchema: { type: 'object', properties: { ...RUNDOWN_TARGET_FIELD } },
     annotations: READ,
   },
   {
-    name: 'ontime_get_rundown_metadata',
+    name: 'chronous_get_rundown_metadata',
     description:
       'Get cached metadata for the current rundown. Returns: totalDelay, totalDuration, totalDays, firstStart, lastEnd, flags (flagged entry IDs), playableEventOrder, timedEventOrder, flatEntryOrder.',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ,
   },
   {
-    name: 'ontime_get_entry',
+    name: 'chronous_get_entry',
     description:
-      'Get a single entry by id or cue. Provide either id or cue (not both). Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to read a background rundown. Returns the full entry object.',
+      'Get a single entry by id or cue. Provide either id or cue (not both). Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to read a background rundown. Returns the full entry object.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -94,9 +94,9 @@ export const TOOL_DEFINITIONS = [
   },
   // --- Rundown mutations ---
   {
-    name: 'ontime_create_entry',
+    name: 'chronous_create_entry',
     description:
-      'Create a new entry. Omit after/before to append at the end, use after: true to explicitly append, use before: true to prepend, or use before/after with an entry ID to position the entry. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. For type "event" provide title plus enough timing data for Chronous to infer a strategy: timeStart+duration calculates timeEnd, timeStart+timeEnd calculates duration and locks end, timeEnd+duration calculates timeStart, and all three prioritise duration. For "milestone" provide cue/title/note/colour and optional custom values using existing project custom field keys. For "delay" provide duration. For "group" provide title plus optional note/colour/custom/targetDuration.',
+      'Create a new entry. Omit after/before to append at the end, use after: true to explicitly append, use before: true to prepend, or use before/after with an entry ID to position the entry. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. For type "event" provide title plus enough timing data for Chronous to infer a strategy: timeStart+duration calculates timeEnd, timeStart+timeEnd calculates duration and locks end, timeEnd+duration calculates timeStart, and all three prioritise duration. For "milestone" provide cue/title/note/colour and optional custom values using existing project custom field keys. For "delay" provide duration. For "group" provide title plus optional note/colour/custom/targetDuration.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -128,9 +128,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE,
   },
   {
-    name: 'ontime_update_entry',
+    name: 'chronous_update_entry',
     description:
-      'Update fields of an existing entry (event, milestone, delay or group). Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. Only provided fields are changed. Event time fields (timeStart, timeEnd, duration) are reconciled server-side — you may provide any combination. Group fields: title, note, colour, custom, targetDuration. Delay field: duration. Milestone fields: cue, title, note, colour, custom. Custom values must use existing project custom field keys; adding a new custom field is a separate operation.',
+      'Update fields of an existing entry (event, milestone, delay or group). Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. Only provided fields are changed. Event time fields (timeStart, timeEnd, duration) are reconciled server-side — you may provide any combination. Group fields: title, note, colour, custom, targetDuration. Delay field: duration. Milestone fields: cue, title, note, colour, custom. Custom values must use existing project custom field keys; adding a new custom field is a separate operation.',
     inputSchema: {
       type: 'object',
       required: ['id'],
@@ -147,9 +147,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_delete_entries',
+    name: 'chronous_delete_entries',
     description:
-      'Delete one or more entries (events, milestones, delays, or groups). Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it.',
+      'Delete one or more entries (events, milestones, delays, or groups). Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it.',
     inputSchema: {
       type: 'object',
       required: ['ids'],
@@ -161,9 +161,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_reorder_entry',
+    name: 'chronous_reorder_entry',
     description:
-      'Move an entry to a new position relative to another entry. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. Use before/after for sibling reordering; use insert for targeted moves into a group. For grouping several existing top-level entries, prefer ontime_group_entries.',
+      'Move an entry to a new position relative to another entry. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. Use before/after for sibling reordering; use insert for targeted moves into a group. For grouping several existing top-level entries, prefer chronous_group_entries.',
     inputSchema: {
       type: 'object',
       required: ['entryId', 'destinationId', 'order'],
@@ -181,9 +181,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_IDEM,
   },
   {
-    name: 'ontime_group_entries',
+    name: 'chronous_group_entries',
     description:
-      'Create a group from existing top-level entries. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. Entries must be existing top-level non-group entries; groups cannot be nested. Optional title, note, colour, custom, and targetDuration are applied to the created group.',
+      'Create a group from existing top-level entries. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. Entries must be existing top-level non-group entries; groups cannot be nested. Optional title, note, colour, custom, and targetDuration are applied to the created group.',
     inputSchema: {
       type: 'object',
       required: ['ids'],
@@ -195,7 +195,7 @@ export const TOOL_DEFINITIONS = [
         colour: {
           type: 'string',
           description:
-            'Hex colour (#RRGGBB) for the group — prefer the default Chronous palette from ontime://style-guide',
+            'Hex colour (#RRGGBB) for the group — prefer the default Chronous palette from chronous://style-guide',
         },
         custom: {
           type: 'object',
@@ -208,9 +208,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE,
   },
   {
-    name: 'ontime_ungroup_entry',
+    name: 'chronous_ungroup_entry',
     description:
-      'Dissolve a group by moving its children to the top level where the group was. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling.',
+      'Dissolve a group by moving its children to the top level where the group was. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling.',
     inputSchema: {
       type: 'object',
       required: ['id'],
@@ -222,9 +222,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_batch_create_entries',
+    name: 'chronous_batch_create_entries',
     description:
-      'Create multiple entries, including groups with nested children. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. Use this for "build from agenda" flows to avoid many round trips. Entries are inserted in array order; omit after/before to append the first entry at the end, use after: true to explicitly append, use before: true to prepend, or use after/before with an entry ID to position the first top-level entry. Subsequent top-level entries chain from the previous. A group entry may include `children`; those entries are created inside the group in array order. Groups cannot be nested. For events, provide title plus enough timing data for Chronous to infer a strategy: timeStart+duration calculates timeEnd, timeStart+timeEnd calculates duration and locks end, timeEnd+duration calculates timeStart, and all three prioritise duration.',
+      'Create multiple entries, including groups with nested children. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. If playback is running and rundownId is omitted or matches the loaded rundown, confirm the user intends to change the live rundown before calling. Use this for "build from agenda" flows to avoid many round trips. Entries are inserted in array order; omit after/before to append the first entry at the end, use after: true to explicitly append, use before: true to prepend, or use after/before with an entry ID to position the first top-level entry. Subsequent top-level entries chain from the previous. A group entry may include `children`; those entries are created inside the group in array order. Groups cannot be nested. For events, provide title plus enough timing data for Chronous to infer a strategy: timeStart+duration calculates timeEnd, timeStart+timeEnd calculates duration and locks end, timeEnd+duration calculates timeStart, and all three prioritise duration.',
     inputSchema: {
       type: 'object',
       required: ['entries'],
@@ -268,9 +268,9 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE,
   },
   {
-    name: 'ontime_batch_update_entries',
+    name: 'chronous_batch_update_entries',
     description:
-      'Apply the same field values to multiple entries by ID. Omit rundownId for the currently loaded live rundown, or provide a rundownId from ontime_list_rundowns to edit a background rundown without loading it. Use for bulk operations like recolouring all keynotes, skipping all breaks, or setting the same custom value on several entries. Custom values must use existing project custom field keys. Do not use for changes where each entry needs a different value, such as time shifts with different timeStart/timeEnd values; compute those per entry and call ontime_update_entry for each.',
+      'Apply the same field values to multiple entries by ID. Omit rundownId for the currently loaded live rundown, or provide a rundownId from chronous_list_rundowns to edit a background rundown without loading it. Use for bulk operations like recolouring all keynotes, skipping all breaks, or setting the same custom value on several entries. Custom values must use existing project custom field keys. Do not use for changes where each entry needs a different value, such as time shifts with different timeStart/timeEnd values; compute those per entry and call chronous_update_entry for each.',
     inputSchema: {
       type: 'object',
       required: ['ids', 'data'],
@@ -294,16 +294,16 @@ export const TOOL_DEFINITIONS = [
   },
   // --- Rundown management ---
   {
-    name: 'ontime_list_rundowns',
+    name: 'chronous_list_rundowns',
     description:
       'List all rundowns in the current project. Returns rundown IDs and titles, plus the ID of the currently loaded one.',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ,
   },
   {
-    name: 'ontime_create_rundown',
+    name: 'chronous_create_rundown',
     description:
-      'Create a new empty rundown in the current project. Does not switch to it — use ontime_load_rundown to activate.',
+      'Create a new empty rundown in the current project. Does not switch to it — use chronous_load_rundown to activate.',
     inputSchema: {
       type: 'object',
       required: ['title'],
@@ -312,7 +312,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE,
   },
   {
-    name: 'ontime_load_rundown',
+    name: 'chronous_load_rundown',
     description:
       'Make a rundown the active rundown. This resets the runtime and clears playback state. If playback is running, confirm the user accepts interrupting the live rundown before calling. To edit a background rundown without interrupting playback, advise using the cuesheet view.',
     inputSchema: {
@@ -323,7 +323,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_rename_rundown',
+    name: 'chronous_rename_rundown',
     description: 'Rename an existing rundown',
     inputSchema: {
       type: 'object',
@@ -336,7 +336,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_IDEM,
   },
   {
-    name: 'ontime_delete_rundown',
+    name: 'chronous_delete_rundown',
     description: 'Delete a rundown (cannot delete the currently loaded rundown or the last remaining rundown)',
     inputSchema: {
       type: 'object',
@@ -346,7 +346,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_duplicate_rundown',
+    name: 'chronous_duplicate_rundown',
     description: 'Duplicate a rundown, creating a copy with a new ID. Does not switch to the copy.',
     inputSchema: {
       type: 'object',
@@ -357,21 +357,21 @@ export const TOOL_DEFINITIONS = [
   },
   // --- Timer & project ---
   {
-    name: 'ontime_get_timer_state',
+    name: 'chronous_get_timer_state',
     description:
       'Get the current timer/playback state. Returns: clock (time of day), timer ({ playback, current, elapsed, phase, expectedFinish, addedTime, startedAt }), eventNow (full event object or null), eventNext (full event object or null), offset.',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ,
   },
   {
-    name: 'ontime_get_project_info',
+    name: 'chronous_get_project_info',
     description:
       'Get current project metadata: title, description, url, info, logo, and custom header fields (array of { title, value, url }).',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ,
   },
   {
-    name: 'ontime_update_project_info',
+    name: 'chronous_update_project_info',
     description: 'Update project metadata fields. All fields are optional — only provided fields are updated.',
     inputSchema: {
       type: 'object',
@@ -385,16 +385,16 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_get_custom_fields',
+    name: 'chronous_get_custom_fields',
     description:
       'Get the project custom field definitions. Returns { [key]: { label, type: "text"|"image", colour } }. Keys are referenced in entry.custom[key].',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ,
   },
   {
-    name: 'ontime_create_custom_field',
+    name: 'chronous_create_custom_field',
     description:
-      'Create a new project-level custom field definition. Custom fields add typed columns to every entry in all rundowns. The key is auto-derived from the label (spaces → underscores, e.g. "Camera Angle" → "Camera_Angle"). Creation is non-destructive — check ontime_get_custom_fields for an existing field covering the concept, and if none exists create directly without asking the user. After creation, use the returned key in entry.custom.',
+      'Create a new project-level custom field definition. Custom fields add typed columns to every entry in all rundowns. The key is auto-derived from the label (spaces → underscores, e.g. "Camera Angle" → "Camera_Angle"). Creation is non-destructive — check chronous_get_custom_fields for an existing field covering the concept, and if none exists create directly without asking the user. After creation, use the returned key in entry.custom.',
     inputSchema: {
       type: 'object',
       required: ['label', 'type', 'colour'],
@@ -413,21 +413,21 @@ export const TOOL_DEFINITIONS = [
         colour: {
           type: 'string',
           description:
-            'Hex colour (#RRGGBB) used to visually identify this column in the cuesheet — for department fields, match the department colour convention (see ontime://style-guide).',
+            'Hex colour (#RRGGBB) used to visually identify this column in the cuesheet — for department fields, match the department colour convention (see chronous://style-guide).',
         },
       },
     },
     annotations: WRITE,
   },
   {
-    name: 'ontime_update_custom_field',
+    name: 'chronous_update_custom_field',
     description:
       'Update a custom field label or colour. Changing the label renames the derived key (spaces → underscores) and updates all entry references across all rundowns. Field type cannot be changed.',
     inputSchema: {
       type: 'object',
       required: ['key'],
       properties: {
-        key: { type: 'string', description: 'Current field key (from ontime_get_custom_fields)' },
+        key: { type: 'string', description: 'Current field key (from chronous_get_custom_fields)' },
         label: {
           type: 'string',
           description: 'New human-readable label (optional). Changes the derived key and cascades to all entries.',
@@ -438,27 +438,27 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_IDEM,
   },
   {
-    name: 'ontime_delete_custom_field',
+    name: 'chronous_delete_custom_field',
     description:
       'Delete a custom field definition and remove its values from all entries in all rundowns. Destructive and cannot be undone — confirm with the user before calling.',
     inputSchema: {
       type: 'object',
       required: ['key'],
       properties: {
-        key: { type: 'string', description: 'Field key to delete (from ontime_get_custom_fields)' },
+        key: { type: 'string', description: 'Field key to delete (from chronous_get_custom_fields)' },
       },
     },
     annotations: WRITE_DESTRUCTIVE,
   },
   // --- Project file management ---
   {
-    name: 'ontime_list_projects',
+    name: 'chronous_list_projects',
     description: 'List all project files on disk. Returns filenames, timestamps, and the last-loaded project name.',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ,
   },
   {
-    name: 'ontime_load_project',
+    name: 'chronous_load_project',
     description:
       'Load a different project file by filename. This swaps the database and reinitialises runtime. If playback is running, confirm the user accepts interrupting the live project before calling.',
     inputSchema: {
@@ -469,7 +469,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_create_project',
+    name: 'chronous_create_project',
     description:
       'Create a new project file and switch to it. This swaps the loaded project. If playback is running, confirm the user accepts interrupting the live project before calling. Omit the .json extension — Chronous appends it.',
     inputSchema: {
@@ -484,7 +484,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_DESTRUCTIVE,
   },
   {
-    name: 'ontime_rename_project',
+    name: 'chronous_rename_project',
     description: 'Rename a project file. If the renamed project is currently loaded, it is reloaded with the new name.',
     inputSchema: {
       type: 'object',
@@ -497,7 +497,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE_IDEM,
   },
   {
-    name: 'ontime_duplicate_project',
+    name: 'chronous_duplicate_project',
     description: 'Duplicate a project file on disk with a new filename. Does not switch to the copy.',
     inputSchema: {
       type: 'object',
@@ -510,7 +510,7 @@ export const TOOL_DEFINITIONS = [
     annotations: WRITE,
   },
   {
-    name: 'ontime_delete_project',
+    name: 'chronous_delete_project',
     description: 'Delete a project file from disk. Fails if the file is currently loaded.',
     inputSchema: {
       type: 'object',
@@ -540,14 +540,14 @@ export const err = (e: unknown): CallToolResult => ({
 // Each handler is a thin translation wrapper: it maps the wire arguments to a typed call
 // into an existing service and formats the response. Business logic belongs in the services.
 const TOOL_HANDLERS: Record<ToolName, (args: Record<string, unknown>) => Promise<CallToolResult>> = {
-  ontime_get_rundown: async (args) => {
+  chronous_get_rundown: async (args) => {
     const targetArgs = args as TargetRundownArgs;
     const rundown = getRundownById(targetArgs.rundownId);
     const data = { order: rundown.order, entries: rundown.entries };
     const serialised = text(data);
     if (serialised.length > CHARACTER_LIMIT) {
       return ok({
-        warning: `Rundown too large (${serialised.length} chars) — fetch individual entries with ontime_get_entry.`,
+        warning: `Rundown too large (${serialised.length} chars) — fetch individual entries with chronous_get_entry.`,
         truncated: true,
         rundownId: rundown.id,
         order: rundown.order,
@@ -556,9 +556,9 @@ const TOOL_HANDLERS: Record<ToolName, (args: Record<string, unknown>) => Promise
     return ok({ rundownId: rundown.id, ...data });
   },
 
-  ontime_get_rundown_metadata: async () => ok(getRundownMetadata()),
+  chronous_get_rundown_metadata: async () => ok(getRundownMetadata()),
 
-  ontime_get_entry: async (args) => {
+  chronous_get_entry: async (args) => {
     const entryArgs = args as TargetRundownArgs & { id?: EntryId; cue?: string };
     const entry = findEntry(entryArgs);
     if (entry) return ok(entry);
@@ -567,19 +567,19 @@ const TOOL_HANDLERS: Record<ToolName, (args: Record<string, unknown>) => Promise
     return err('Provide id or cue');
   },
 
-  ontime_create_entry: async (args) => {
+  chronous_create_entry: async (args) => {
     return ok(await createEntryForMcp(args as CreateEntryArgs));
   },
 
-  ontime_update_entry: async (args) => {
+  chronous_update_entry: async (args) => {
     return ok(await updateEntryForMcp(args as UpdateEntryArgs));
   },
 
-  ontime_delete_entries: async (args) => {
+  chronous_delete_entries: async (args) => {
     return ok(await deleteEntriesForMcp(args as TargetRundownArgs & { ids: EntryId[] }));
   },
 
-  ontime_reorder_entry: async (args) => {
+  chronous_reorder_entry: async (args) => {
     return ok(
       await reorderEntryForMcp(
         args as TargetRundownArgs & {
@@ -591,15 +591,15 @@ const TOOL_HANDLERS: Record<ToolName, (args: Record<string, unknown>) => Promise
     );
   },
 
-  ontime_group_entries: async (args) => {
+  chronous_group_entries: async (args) => {
     return ok(await groupEntriesForMcp(args as GroupEntriesArgs));
   },
 
-  ontime_ungroup_entry: async (args) => {
+  chronous_ungroup_entry: async (args) => {
     return ok(await ungroupEntryForMcp(args as UngroupEntryArgs));
   },
 
-  ontime_batch_create_entries: async (args) => {
+  chronous_batch_create_entries: async (args) => {
     return ok(
       await batchCreateEntriesForMcp(
         args as TargetRundownArgs & {
@@ -611,72 +611,72 @@ const TOOL_HANDLERS: Record<ToolName, (args: Record<string, unknown>) => Promise
     );
   },
 
-  ontime_batch_update_entries: async (args) => {
+  chronous_batch_update_entries: async (args) => {
     return ok(await batchUpdateEntriesForMcp(args as TargetRundownArgs & { ids: EntryId[]; data: EntryFieldArgs }));
   },
 
-  ontime_list_rundowns: async () => ok(toRundownList(getDataProvider().getProjectRundowns())),
+  chronous_list_rundowns: async () => ok(toRundownList(getDataProvider().getProjectRundowns())),
 
-  ontime_create_rundown: async (args) => {
+  chronous_create_rundown: async (args) => {
     const { title } = args as { title: string };
     return ok(toRundownList(await createNewRundown(title)));
   },
 
-  ontime_load_rundown: async (args) => {
+  chronous_load_rundown: async (args) => {
     const { id } = args as { id: string };
     return ok(toRundownList(await loadRundown(id)));
   },
 
-  ontime_rename_rundown: async (args) => {
+  chronous_rename_rundown: async (args) => {
     const { id, title } = args as { id: string; title: string };
     return ok(toRundownList(await renameRundown(id, title)));
   },
 
-  ontime_delete_rundown: async (args) => {
+  chronous_delete_rundown: async (args) => {
     const { id } = args as { id: string };
     return ok(toRundownList(await deleteRundown(id)));
   },
 
-  ontime_duplicate_rundown: async (args) => {
+  chronous_duplicate_rundown: async (args) => {
     const { id } = args as { id: string };
     return ok(toRundownList(await duplicateExistingRundown(id)));
   },
 
-  ontime_get_timer_state: async () => {
+  chronous_get_timer_state: async () => {
     const { clock, timer, eventNow, eventNext, offset } = getState();
     return ok({ clock, timer, eventNow, eventNext, offset });
   },
 
-  ontime_get_project_info: async () => ok(getProjectData()),
+  chronous_get_project_info: async () => ok(getProjectData()),
 
-  ontime_update_project_info: async (args) => {
+  chronous_update_project_info: async (args) => {
     const updated = await editCurrentProjectData(args as ProjectInfoArgs);
     return ok(updated);
   },
 
-  ontime_get_custom_fields: async () => ok(getProjectCustomFields()),
+  chronous_get_custom_fields: async () => ok(getProjectCustomFields()),
 
-  ontime_create_custom_field: async (args) => {
+  chronous_create_custom_field: async (args) => {
     return ok(await createCustomFieldForMcp(args as { label: string; type: 'text' | 'image'; colour: string }));
   },
 
-  ontime_update_custom_field: async (args) => {
+  chronous_update_custom_field: async (args) => {
     return ok(await updateCustomFieldForMcp(args as { key: string; label?: string; colour?: string }));
   },
 
-  ontime_delete_custom_field: async (args) => {
+  chronous_delete_custom_field: async (args) => {
     return ok(await deleteCustomFieldForMcp(args as { key: string }));
   },
 
-  ontime_list_projects: async () => ok(await getProjectList()),
+  chronous_list_projects: async () => ok(await getProjectList()),
 
-  ontime_load_project: async (args) => {
+  chronous_load_project: async (args) => {
     const { filename } = args as { filename: string };
     await loadProjectFile(filename);
     return ok(await getProjectList());
   },
 
-  ontime_create_project: async (args) => {
+  chronous_create_project: async (args) => {
     const {
       filename,
       title = '',
@@ -691,19 +691,19 @@ const TOOL_HANDLERS: Record<ToolName, (args: Record<string, unknown>) => Promise
     return ok({ filename: newFileName });
   },
 
-  ontime_rename_project: async (args) => {
+  chronous_rename_project: async (args) => {
     const { filename, newFilename } = args as { filename: string; newFilename: string };
     await renameProjectFile(filename, newFilename);
     return ok(await getProjectList());
   },
 
-  ontime_duplicate_project: async (args) => {
+  chronous_duplicate_project: async (args) => {
     const { filename, newFilename } = args as { filename: string; newFilename: string };
     await duplicateProjectFile(filename, newFilename);
     return ok(await getProjectList());
   },
 
-  ontime_delete_project: async (args) => {
+  chronous_delete_project: async (args) => {
     const { filename } = args as { filename: string };
     await deleteProjectFile(filename);
     return ok(await getProjectList());

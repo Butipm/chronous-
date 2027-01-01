@@ -168,18 +168,10 @@
 
       function resolveConnectionUrl() {
         var isSecure = window.location.protocol === 'https:';
-        var stageHash = '';
-        var href = window.location.href;
-
-        if (href.indexOf('getontime.no') !== -1) {
-          var hash = href.split('/')[3];
-          stageHash = '/' + hash;
-        }
-
         if (isSecure) {
-          return 'wss://' + window.location.host + stageHash + '/ws';
+          return 'wss://' + window.location.host + '/ws';
         }
-        return 'ws://' + window.location.host + stageHash + '/ws';
+        return 'ws://' + window.location.host + '/ws';
       }
 
       var reconnectDelay = 1000;

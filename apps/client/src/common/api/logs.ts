@@ -18,5 +18,5 @@ export async function downloadSessionLog(session: 'current' | 'previous'): Promi
     responseType: 'blob',
   });
 
-  downloadBlob(response.data, session === 'current' ? 'ontime.log' : 'ontime.previous.log');
+  downloadBlob(response.data, session === 'current' ? 'chronous.log' : 'chronous.previous.log');
 }

@@ -1,14 +1,14 @@
 /**
- * Agent-facing Ontime guidance documents.
+ * Agent-facing Chronous guidance documents.
  *
- * These markdown resources teach agents rundown craft (ontime://style-guide)
- * and Ontime's view ecosystem (ontime://views). Guidance should be concise and
+ * These markdown resources teach agents rundown craft (chronous://style-guide)
+ * and Chronous's view ecosystem (chronous://views). Guidance should be concise and
  * clear — verbosity distracts agents and users alike. Keep each document short.
  */
 
 // The palette mirrors the editor colour picker swatches in
 // apps/client/src/common/components/input/colour-input/SwatchSelect.tsx — keep in sync.
-export const ONTIME_STYLE_GUIDE_MARKDOWN = `# Chronous rundown style guide
+export const CHRONOUS_STYLE_GUIDE_MARKDOWN = `# Chronous rundown style guide
 
 Conventions for tidy, scannable rundowns. Read before creating or restyling a rundown. Follow the user's own conventions when they have them; otherwise prefer these. When communicating with the user, be concise — short proposals beat long explanations.
 
@@ -59,10 +59,10 @@ Prefer Chronous's default palette — the editor's swatches — so colours look 
 - Set \`timeWarning\` where a moderator would signal the speaker to wrap (commonly 5 min); \`timeDanger\` for the final push (e.g. 1 min). Scale both down for short items.
 - Hard out? Backtime: build the closing items from the end with \`timeEnd\` + \`duration\` (Chronous calculates \`timeStart\`), protect their ends with \`timeStrategy: lock-end\`, and use \`countToEnd\` for true curfew items.
 
-After tidying, read \`ontime://views\` and suggest views that use the new structure.
+After tidying, read \`chronous://views\` and suggest views that use the new structure.
 `;
 
-export const ONTIME_VIEWS_MARKDOWN = `# Chronous views and sharing guide
+export const CHRONOUS_VIEWS_MARKDOWN = `# Chronous views and sharing guide
 
 Chronous renders the rundown into role-specific views at \`http://<host>:<port>/<view>\`. Recommend the right view when the user mentions a role, device, or sharing need. Prefer sharing live view links over exporting static documents — everyone sees the current version, ending the conflicting-copies problem of circulated spreadsheets. The agent cannot create views or presets — give exact URLs and point to the editor settings.
 
@@ -94,10 +94,10 @@ Offer a link like this after creating a department custom field.
 ## URL presets
 
 Presets bundle a configured view under a short alias (e.g. \`/camera-op\`), optionally shown in the nav menu. Managed in **Editor → Settings → URL presets**. When recommending a configured view, spell out the view and query string and suggest saving it as a preset.
-Docs: https://docs.getontime.no/features/url-presets/
+Docs: https://github.com/Butipm/chronous-
 
 ## Custom views
 
 For branding or layouts beyond the built-in options: files in Chronous's \`external\` folder are served at \`/external/…\` and can use Chronous's APIs for live data. Recommend for sponsor branding, unusual layouts, or LED wall graphics.
-Docs: https://docs.getontime.no/features/custom-views/
+Docs: https://github.com/Butipm/chronous-
 `;

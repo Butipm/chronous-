@@ -11,9 +11,9 @@ export const demoDb: DatabaseModel = {
   project: {
     title: 'Chronous Demo Project',
     description: 'Demo Project to get you started',
-    url: 'https://docs.getontime.no/',
+    url: 'https://github.com/Butipm/chronous-',
     info: 'Use Project info to share information to various Chronous views.\nie. Venue info, wifi, staff details, etc.',
-    logo: 'ontime-logo.png',
+    logo: 'chronous-logo.png',
     custom: [
       {
         title: 'Custom data',

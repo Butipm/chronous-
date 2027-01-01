@@ -21,7 +21,7 @@ export default function McpSection() {
   }, []);
 
   const mcpClientConfig = mcpEndpointUrl
-    ? JSON.stringify({ mcpServers: { ontime: { url: mcpEndpointUrl } } }, null, 2)
+    ? JSON.stringify({ mcpServers: { chronous: { url: mcpEndpointUrl } } }, null, 2)
     : '';
 
   return (

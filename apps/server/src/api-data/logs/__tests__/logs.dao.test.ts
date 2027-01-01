@@ -16,8 +16,8 @@ describe('session log', () => {
 
   beforeEach(() => {
     const directory = mkdtempSync(join(tmpdir(), 'ontime-session-log-'));
-    file = join(directory, 'ontime.log');
-    previousFile = join(directory, 'ontime.previous.log');
+    file = join(directory, 'chronous.log');
+    previousFile = join(directory, 'chronous.previous.log');
   });
 
   it('keeps the previous session apart', () => {

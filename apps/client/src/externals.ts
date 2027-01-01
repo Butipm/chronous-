@@ -5,11 +5,8 @@
 import { version } from '../../../package.json';
 import { resolveBaseURI, resolveUrl } from './externals.utils';
 
-// Kept only because useAppVersion.ts's query is disabled, not removed (see
-// its own comment) - this would otherwise compare Chronous's version
-// against upstream Ontime's independent release cadence, which is
-// meaningless now that the two are separate projects.
-export const apiRepoLatest = 'https://api.github.com/repos/cpvalente/ontime/releases/latest';
+// Kept only because useAppVersion.ts's query is disabled, not removed.
+export const apiRepoLatest = 'https://api.github.com/repos/Butipm/chronous-/releases/latest';
 
 // resolve environment
 export const appVersion = version;

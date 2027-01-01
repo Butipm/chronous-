@@ -1,18 +1,17 @@
 {
   "name": "ontime",
   "version": "4.14.1",
-  "description": "Time keeping for live events",
+  "description": "Chronous - time keeping for live events",
   "keywords": [
-    "ontime",
+    "chronous",
     "timer",
     "rundown"
   ],
-  "author": "Carlos Valente",
-  "homepage": "https://www.getontime.no/",
-  "repository": "https://github.com/cpvalente/ontime",
+  "author": "Chronous",
+  "homepage": "https://github.com/Butipm/chronous-",
+  "repository": "https://github.com/Butipm/chronous-",
   "bugs": {
-    "url": "https://github.com/cpvalente/ontime/issues",
-    "email": "mail@getontime.no"
+    "url": "https://github.com/Butipm/chronous-/issues"
   },
   "license": "GPL-3.0-or-later",
   "engines": {

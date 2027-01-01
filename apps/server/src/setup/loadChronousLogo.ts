@@ -5,9 +5,9 @@ import { ensureDirectory } from '../utils/fileManagement.js';
 import { publicDir, srcFiles } from './index.js';
 
 /**
- * @description ensures directories exist and populates ontime logo
+ * @description ensures directories exist and populates the Chronous logo
  */
-export function populateOntimeLogo() {
+export function populateChronousLogo() {
   ensureDirectory(publicDir.logoDir);
   try {
     const logoName = basename(srcFiles.logo);

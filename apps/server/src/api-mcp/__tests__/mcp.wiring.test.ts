@@ -35,7 +35,7 @@ describe('MCP resource wiring', () => {
   });
 
   it('rejects unknown resource URIs', () => {
-    expect(() => handleReadResource('ontime://nope')).toThrow('Unknown resource URI: ontime://nope');
+    expect(() => handleReadResource('chronous://nope')).toThrow('Unknown resource URI: chronous://nope');
   });
 });
 

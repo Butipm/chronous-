@@ -21,12 +21,8 @@ export default function useAppVersion() {
     refetchOnReconnect: false,
     retry: false,
     staleTime: dayInMs,
-    // getLatestVersion() checks Ontime's own GitHub releases, not a
-    // Chronous-specific feed - comparing this fork's version against
-    // upstream's independent release cadence is meaningless (it would
-    // perpetually report "update available" against a project this isn't
-    // actually tracking release-for-release). Disabled until Chronous has
-    // its own release feed to check against instead.
+    // Version comparison stays disabled until Chronous publishes a release
+    // feed whose versions match the app's package version.
     enabled: false,
   });
 

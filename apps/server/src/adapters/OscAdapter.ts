@@ -24,8 +24,8 @@ class OscServer implements IAdapter {
     this.udpSocket = dgram.createSocket('udp4');
     this.udpSocket.on('error', (error) => logger.error(LogOrigin.Api, 'OSC input failed', { error: error.message }));
     this.udpSocket.on('message', (buf) => {
-      // message should look like /ontime/{command}/{params?} {args} where
-      // ontime: fixed message for app
+      // message should look like /chronous/{command}/{params?} {args} where
+      // chronous: fixed message for app
       // command: command to be called
       // params: used to create a nested object to patch with
       // args: extra data, only used on some API entries
@@ -46,11 +46,11 @@ class OscServer implements IAdapter {
       const { address, args: oscArgs } = msg;
 
       // split message
-      const [, ontimeKey, command, ...params] = address.split('/');
+      const [, rootKey, command, ...params] = address.split('/');
       const args = oscArgs[0]?.value ?? undefined;
 
-      // get first part (ontime)
-      if (ontimeKey !== 'ontime') {
+      // get first part (chronous)
+      if (rootKey !== 'chronous') {
         logger.error(LogOrigin.Api, 'OSC message rejected', { reason: 'wrong-prefix', address });
         return;
       }

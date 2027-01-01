@@ -63,6 +63,6 @@ describe('session', { timeout: 15_000 }, () => {
     onTestFinished(() => secondRun.stop());
 
     expect(await playback(secondRun)).toBe(Playback.Play);
-    expect(await logTexts(secondRun)).toContain('Previous session did not end cleanly log=ontime.previous.log');
+    expect(await logTexts(secondRun)).toContain('Previous session did not end cleanly log=chronous.previous.log');
   });
 });

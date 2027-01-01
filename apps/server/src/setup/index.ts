@@ -144,8 +144,8 @@ export const srcFiles = {
   login: join(srcDir.root, 'html/login.html'),
   /** Path to legacy timer for old browsers */
   timerLegacy: join(srcDir.root, 'html/timer-legacy.html'),
-  /** Path to ontime-logo */
-  logo: join(srcDir.root, config.user, config.logo, 'ontime-logo.png'),
+  /** Path to the Chronous wordmark logo */
+  logo: join(srcDir.root, config.user, config.logo, 'chronous-logo.png'),
 };
 
 /**

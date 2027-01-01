@@ -58,7 +58,7 @@ export default function Welcome({ onClose }: WelcomeProps) {
       bodyElements={
         <div className={style.sections}>
           <div className={style.about}>
-            <img src='ontime-logo.png' alt='chronous' className={style.logo} />
+            <img src='chronous-logo.png' alt='Chronous' className={style.logo} />
             <div>Chronous v{appVersion}</div>
           </div>
           <div className={style.column}>

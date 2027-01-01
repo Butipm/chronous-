@@ -11,8 +11,8 @@ interface EventEditorFooterProps {
 
 export default memo(EventEditorFooter);
 function EventEditorFooter({ id, cue }: EventEditorFooterProps) {
-  const loadById = `/ontime/load/id "${id}"`;
-  const loadByCue = `/ontime/load/cue "${cue}"`;
+  const loadById = `/chronous/load/id "${id}"`;
+  const loadByCue = `/chronous/load/cue "${cue}"`;
 
   return (
     <div className={style.footer}>

@@ -56,8 +56,8 @@ export function linkToOtherHost(
 }
 
 /**
- * Builds a base URL for reaching the Ontime server on a given network interface.
- * The Ontime server itself only speaks HTTP, so we only keep https when the page
+ * Builds a base URL for reaching the Chronous server on a given network interface.
+ * The Chronous server itself only speaks HTTP, so we only keep https when the page
  * already reaches the server over TLS on that same port (eg. a proxy in front of it);
  * any other explicit server port gets http.
  * externalServerUrl is used for testing

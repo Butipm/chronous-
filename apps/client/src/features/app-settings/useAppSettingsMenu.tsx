@@ -131,7 +131,7 @@ const staticOptions = [
   {
     id: 'shutdown',
     label: 'Shutdown',
-    keywords: ['quit', 'exit', 'close ontime'],
+    keywords: ['quit', 'exit', 'close chronous'],
   },
 ] as const;
 

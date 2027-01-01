@@ -16,7 +16,7 @@ import { TOOL_DEFINITIONS, handleToolCall } from './mcp.tools.js';
 
 export function createMcpServer(): Server {
   const server = new Server(
-    { name: 'ontime-mcp-server', version: '1.0.0' },
+    { name: 'chronous-mcp-server', version: '1.0.0' },
     { capabilities: { tools: {}, prompts: {}, resources: {} } },
   );
 

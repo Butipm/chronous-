@@ -25,11 +25,11 @@ export const config = {
   sheets: {
     directory: 'sheets',
   },
-  restoreFile: 'ontime.restore',
+  restoreFile: 'chronous.restore',
   logs: {
     directory: 'logs',
-    filename: 'ontime.log',
-    previous: 'ontime.previous.log',
+    filename: 'chronous.log',
+    previous: 'chronous.previous.log',
   },
   user: 'user',
   styles: {

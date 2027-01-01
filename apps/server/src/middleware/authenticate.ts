@@ -16,9 +16,9 @@ import { noopMiddleware } from './noop.js';
 const publicAssets = new Set([
   '/favicon.ico',
   '/manifest.json',
-  '/ontime-logo.png',
-  '/ontime-logo-192.png',
-  '/ontime-logo-512.png',
+  '/chronous-logo.png',
+  '/chronous-icon.png',
+  '/chronous-icon-512.png',
   '/robots.txt',
 ]);
 

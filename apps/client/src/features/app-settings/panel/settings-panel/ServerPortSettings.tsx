@@ -96,7 +96,7 @@ export default function ServerPortSettings() {
             <Panel.ListItem>
               <Panel.Field
                 title='Chronous server port'
-                description='Port ontime server listens in. Defaults to 4001 (needs app restart)'
+                description='Port Chronous server listens in. Defaults to 4001 (needs app restart)'
                 error={errors.serverPort?.message}
               />
               <Input

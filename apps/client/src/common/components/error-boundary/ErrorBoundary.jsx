@@ -52,7 +52,9 @@ class ErrorBoundary extends React.Component {
             <p>Something went wrong.</p>
             <a
               className={style.report}
-              href={`mailto:mail@getontime.no?subject=Error%20Report&body=${encodeURIComponent(this.reportContent)}`}
+              href={`https://github.com/Butipm/chronous-/issues/new?title=${encodeURIComponent('Error Report')}&body=${encodeURIComponent(this.reportContent)}`}
+              target='_blank'
+              rel='noreferrer'
             >
               Report error
             </a>

@@ -199,7 +199,7 @@ export function getRunSummary(report: OntimeReport, entries: RundownEntries, ord
 }
 
 /**
- * Signed offset, eg "+4m12s" / "-1m", following Ontime's convention that
+ * Signed offset, eg "+4m12s" / "-1m", following Chronous's convention that
  * positive means behind schedule.
  */
 export function formatOffset(value: MaybeNumber): string {

@@ -129,7 +129,7 @@ export function assertKnownCustomFields(...customValues: Array<EntryFieldArgs['c
 
     throw new Error(
       `Unknown custom field key(s): ${missing}. ${hint}${caseHint} ` +
-        `Call ontime_create_custom_field with { label, type, colour } to create a missing field — ` +
+        `Call chronous_create_custom_field with { label, type, colour } to create a missing field — ` +
         `the key is auto-derived from the label (spaces → underscores, e.g. label "Mix Output" → key "Mix_Output").`,
     );
   }

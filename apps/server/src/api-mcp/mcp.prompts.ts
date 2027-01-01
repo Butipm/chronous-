@@ -3,7 +3,7 @@ import type { GetPromptResult, ListPromptsResult } from '@modelcontextprotocol/s
 export const PROMPT_DEFINITIONS: ListPromptsResult['prompts'] = [
   {
     name: 'create_rundown_from_agenda',
-    description: 'Convert a plain-text agenda into an Chronous rundown using ontime_batch_create_entries',
+    description: 'Convert a plain-text agenda into an Chronous rundown using chronous_batch_create_entries',
     arguments: [{ name: 'agenda', description: 'Plain-text agenda to convert', required: true }],
   },
   {
@@ -67,20 +67,20 @@ export function handleGetPrompt(name: string, args: Record<string, string>): Get
     return userPrompt(
       'Build an Chronous rundown from a plain-text agenda',
       `Convert the following agenda into an Chronous rundown.
-Read the ontime://schema resource if you need a data model reference.
+Read the chronous://schema resource if you need a data model reference.
 
 Steps:
-1. Call ontime_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
-2. Call ontime_get_rundown with the chosen \`rundownId\` to see current state and avoid duplicating existing entries.
-3. Call ontime_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP edits affect the live rundown and ask the user to confirm before changing it. If the target is a background rundown, it can be edited without interrupting playback.
-4. Build an array of entries in order and call ontime_batch_create_entries ONCE with all of them. This is much faster than calling ontime_create_entry per item.
+1. Call chronous_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
+2. Call chronous_get_rundown with the chosen \`rundownId\` to see current state and avoid duplicating existing entries.
+3. Call chronous_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP edits affect the live rundown and ask the user to confirm before changing it. If the target is a background rundown, it can be edited without interrupting playback.
+4. Build an array of entries in order and call chronous_batch_create_entries ONCE with all of them. This is much faster than calling chronous_create_entry per item.
 5. Omit \`after\` and \`before\` on the batch call to append the new entries to the end of the rundown. Use \`after: true\` for an explicit append request, or \`before: true\` for an explicit prepend request.
 
 Entry type guidance:
 - Use \`event\` for anything with a scheduled time and duration (talks, panels, breaks, meals).
 - Use \`milestone\` for non-timed markers that don't advance playback (e.g. "Doors open", "Broadcast start").
 - Use \`delay\` only when the user explicitly wants to model schedule drift that shifts all following events.
-- Use \`group\` to collect related events into a named block. In ontime_batch_create_entries, put grouped items in the group's \`children\` array. A group may include \`title\`, \`colour\`, \`note\`, \`custom\`, and \`targetDuration\`; groups cannot be nested.
+- Use \`group\` to collect related events into a named block. In chronous_batch_create_entries, put grouped items in the group's \`children\` array. A group may include \`title\`, \`colour\`, \`note\`, \`custom\`, and \`targetDuration\`; groups cannot be nested.
 
 Event timing:
 - Provide a title plus enough timing data for Chronous to infer a timing strategy.
@@ -118,16 +118,16 @@ Flags (flag):
 - The operator view shows a countdown to the next flagged event — use sparingly for maximum impact.
 
 Structure and colours:
-- Read the ontime://style-guide resource before deciding on structure or colours.
-- Propose a group per agenda section (morning block, keynotes, breaks) rather than a flat list — in ontime_batch_create_entries this is just a group entry with \`children\`.
+- Read the chronous://style-guide resource before deciding on structure or colours.
+- Propose a group per agenda section (morning block, keynotes, breaks) rather than a flat list — in chronous_batch_create_entries this is just a group entry with \`children\`.
 - Ask the user what colour convention they use; if they have none, propose one from the default Chronous palette in the style guide: calm hues for normal content, red only for attention items, orange for changeovers, dark tone on a group with the light tone of the same hue on its children. Colours are hex strings: \`#RRGGBB\`.
 
 Custom fields (custom):
-- Call ontime_get_custom_fields for the project's field keys (cuesheet-style columns such as camera, graphics, speaker).
+- Call chronous_get_custom_fields for the project's field keys (cuesheet-style columns such as camera, graphics, speaker).
 - Store values per entry at \`custom: { <fieldKey>: <value> }\` — keys are case-sensitive.
-- Reuse an existing field when it covers the concept (avoid duplicates such as \`Cam\`, \`camera\`, \`Cameras\`); when the agenda carries structured data with no matching field (speakers, locations), create it with ontime_create_custom_field and use the returned key — no confirmation needed.
+- Reuse an existing field when it covers the concept (avoid duplicates such as \`Cam\`, \`camera\`, \`Cameras\`); when the agenda carries structured data with no matching field (speakers, locations), create it with chronous_create_custom_field and use the returned key — no confirmation needed.
 
-After creating the rundown, read ontime://views and suggest how the team can follow it — e.g. a timer view for speakers, a backstage view for crew, or an operator view subscribed to a department custom field.
+After creating the rundown, read chronous://views and suggest how the team can follow it — e.g. a timer view for speakers, a backstage view for crew, or an operator view subscribed to a department custom field.
 
 Agenda:
 ${args.agenda}`,
@@ -140,19 +140,19 @@ ${args.agenda}`,
       `Apply the following bulk edit to the current Chronous rundown: "${args.instruction}"
 
 Strategy:
-1. Call ontime_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
-2. Call ontime_get_rundown with the chosen \`rundownId\` to see the current events, their IDs, and field values.
-3. Call ontime_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP edits affect the live rundown and ask the user to confirm before changing it. If the target is a background rundown, it can be edited without interrupting playback.
+1. Call chronous_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
+2. Call chronous_get_rundown with the chosen \`rundownId\` to see the current events, their IDs, and field values.
+3. Call chronous_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP edits affect the live rundown and ask the user to confirm before changing it. If the target is a background rundown, it can be edited without interrupting playback.
 4. Determine which event IDs are affected by the instruction.
-5. If the user asks to group existing top-level entries: call ontime_group_entries once with { ids, title/note/colour/custom/targetDuration as needed, rundownId }.
-6. If the user asks to dissolve a group: call ontime_ungroup_entry with the group id and rundownId.
-7. If every affected entry receives the SAME field values (e.g. "colour all keynotes purple", "skip all breaks"): call ontime_batch_update_entries once with { ids, data, rundownId }.
-8. If each event needs DIFFERENT field values (e.g. "shift everything 30 minutes later"): check first if events use linkStart. If they do, changing the anchor event's timeStart or duration can cascade to linked followers — you may only need to update one event. Otherwise, compute the new values per event and call ontime_update_entry for each.
+5. If the user asks to group existing top-level entries: call chronous_group_entries once with { ids, title/note/colour/custom/targetDuration as needed, rundownId }.
+6. If the user asks to dissolve a group: call chronous_ungroup_entry with the group id and rundownId.
+7. If every affected entry receives the SAME field values (e.g. "colour all keynotes purple", "skip all breaks"): call chronous_batch_update_entries once with { ids, data, rundownId }.
+8. If each event needs DIFFERENT field values (e.g. "shift everything 30 minutes later"): check first if events use linkStart. If they do, changing the anchor event's timeStart or duration can cascade to linked followers — you may only need to update one event. Otherwise, compute the new values per event and call chronous_update_entry for each.
 
 Time shift mechanics:
 - All time fields are milliseconds from midnight; compute arithmetic before calling the tools.
 - timeEnd - timeStart = duration. When shifting times, decide whether to keep duration fixed (timeEnd moves with timeStart) or keep timeEnd fixed (duration shrinks). Provide only the fields you intend to change — the server infers the strategy from which fields are present.
-- For "shift everything N minutes later": update timeStart and timeEnd per event (or just timeStart on the anchor event of a linkStart chain). Do not use ontime_batch_update_entries for this unless every target event should receive the exact same timeStart/timeEnd values.
+- For "shift everything N minutes later": update timeStart and timeEnd per event (or just timeStart on the anchor event of a linkStart chain). Do not use chronous_batch_update_entries for this unless every target event should receive the exact same timeStart/timeEnd values.
 
 Automation risks:
 - Setting \`endAction: 'play-next'\` on multiple events creates an automatic playback chain that removes operator control between those events. Confirm with the user before applying.
@@ -166,8 +166,8 @@ Automation risks:
       `Validate the currently loaded Chronous rundown and report issues.
 
 Steps:
-1. Call ontime_get_rundown to read all events and their fields.
-2. Call ontime_get_rundown_metadata for totals (totalDuration, totalDelay, totalDays, firstStart, lastEnd, flags).
+1. Call chronous_get_rundown to read all events and their fields.
+2. Call chronous_get_rundown_metadata for totals (totalDuration, totalDelay, totalDays, firstStart, lastEnd, flags).
 
 Check and report:
 
@@ -196,7 +196,7 @@ Skipped events:
 Totals:
 - Total rundown duration and whether it matches the user's expected show length (ask if unknown)
 
-Readability (report at INFO level; see ontime://style-guide for the conventions):
+Readability (report at INFO level; see chronous://style-guide for the conventions):
 - Colour usage without a consistent convention, or key segments left uncoloured
 - Long runs of related ungrouped events that would read better as groups
 - Duplicate cues (cues are automation handles and should be unique) or mixed cue naming conventions
@@ -213,22 +213,22 @@ Present issues grouped by severity: ERROR (breaks playback), WARNING (likely mis
       `Restructure the current Chronous rundown: "${args.instruction}"
 
 Steps:
-1. Call ontime_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
-2. Call ontime_get_rundown with the chosen \`rundownId\` to see the current order, groups, and event fields.
-3. Call ontime_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP reorders the live rundown and ask the user to confirm before changing it. If the target is a background rundown, it can be edited without interrupting playback.
+1. Call chronous_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
+2. Call chronous_get_rundown with the chosen \`rundownId\` to see the current order, groups, and event fields.
+3. Call chronous_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP reorders the live rundown and ask the user to confirm before changing it. If the target is a background rundown, it can be edited without interrupting playback.
 4. Note which events are inside groups (check each group's \`entries\` array vs the top-level \`order\` array).
-5. If the instruction groups existing top-level entries into a new group, call ontime_group_entries with the selected IDs and any group metadata.
-6. If the instruction dissolves a group, call ontime_ungroup_entry with that group ID.
+5. If the instruction groups existing top-level entries into a new group, call chronous_group_entries with the selected IDs and any group metadata.
+6. If the instruction dissolves a group, call chronous_ungroup_entry with that group ID.
 7. Otherwise compute the target arrangement as a sequence of moves.
-8. For each event that needs to move, call ontime_reorder_entry:
+8. For each event that needs to move, call chronous_reorder_entry:
    - \`order: 'before'\` or \`'after'\` — places the event as a sibling next to destinationId
    - \`order: 'insert'\` — places the event inside a group (destinationId must be the group's ID)
-9. Call ontime_get_rundown again to confirm the new order.
+9. Call chronous_get_rundown again to confirm the new order.
 
 Group awareness:
 - Events inside a group appear in the group's \`entries\` array, not in the top-level \`order\`.
-- To create a group from existing top-level entries, prefer ontime_group_entries over creating an empty group and moving items one by one.
-- To dissolve a group, use ontime_ungroup_entry.
+- To create a group from existing top-level entries, prefer chronous_group_entries over creating an empty group and moving items one by one.
+- To dissolve a group, use chronous_ungroup_entry.
 - To move an event out of a group, reorder it before/after a top-level entry.
 - To move an event into a group, use \`order: 'insert'\` with the group as destinationId.
 - A group's \`targetDuration\` is a planning hint only — moving events in or out does not break anything.
@@ -244,10 +244,10 @@ Efficiency tip: plan moves in the direction of the target position to minimise r
       `Audit the current Chronous rundown for readability and tidiness, then propose improvements.${focus}
 
 Steps:
-1. Read the ontime://style-guide resource — it defines the conventions to audit against, including the standard colour palette.
-2. Call ontime_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
-3. Call ontime_get_rundown with the chosen \`rundownId\`, and ontime_get_custom_fields for the project field definitions.
-4. Call ontime_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP edits affect the live rundown and ask the user to confirm before changing it.
+1. Read the chronous://style-guide resource — it defines the conventions to audit against, including the standard colour palette.
+2. Call chronous_list_rundowns and identify the target rundown. If the user wants a background rundown, pass its \`rundownId\` in all entry read/write calls instead of loading it.
+3. Call chronous_get_rundown with the chosen \`rundownId\`, and chronous_get_custom_fields for the project field definitions.
+4. Call chronous_get_timer_state. If playback is not \`stop\` and the target is the loaded rundown, explain that MCP edits affect the live rundown and ask the user to confirm before changing it.
 
 Audit for:
 - Colour consistency: entries coloured outside a discernible convention, missing colours on key segments, red/orange used for normal content (the style guide reserves them for attention items and changeovers), or group/children colours that ignore the dark/light tone pairing. Prefer the default Chronous palette.
@@ -260,8 +260,8 @@ Audit for:
 
 Then:
 5. Present the findings as a short, scannable proposal (what changes, on which entries, and why) and WAIT for the user to approve before mutating anything. Be concise — a tight list beats prose.
-6. Apply approved changes with the cheapest calls: ontime_group_entries to group existing entries, ontime_batch_update_entries when several entries get the same values (e.g. recolouring), ontime_update_entry for per-entry changes, ontime_create_custom_field when moving data into a new field.
-7. Finish by reading ontime://views and suggesting views that put the improved structure to work — e.g. an operator view subscribed to a department custom field, or a cuesheet for cross-department editing.`,
+6. Apply approved changes with the cheapest calls: chronous_group_entries to group existing entries, chronous_batch_update_entries when several entries get the same values (e.g. recolouring), chronous_update_entry for per-entry changes, chronous_create_custom_field when moving data into a new field.
+7. Finish by reading chronous://views and suggesting views that put the improved structure to work — e.g. an operator view subscribed to a department custom field, or a cuesheet for cross-department editing.`,
     );
   }
 
@@ -273,28 +273,28 @@ Then:
 Custom fields are project-scoped. They appear as columns in the cuesheet and can be set on any event, milestone, or group. Changes apply to all rundowns in the project.
 
 Steps:
-1. Call ontime_get_custom_fields to see what fields already exist. Reuse an existing field when it covers the concept — avoid duplicates such as "Cam", "camera", and "Cameras".
+1. Call chronous_get_custom_fields to see what fields already exist. Reuse an existing field when it covers the concept — avoid duplicates such as "Cam", "camera", and "Cameras".
 2. Carry out the instruction using the tools below. Creating a field is non-destructive — do it directly. Confirm destructive changes (rename, delete) with the user before calling.
 
 Creating a field:
-- Call ontime_create_custom_field with { label, type, colour }.
+- Call chronous_create_custom_field with { label, type, colour }.
 - label: human-readable name (letters, numbers and spaces). The key is auto-derived: spaces → underscores (e.g. "Camera Angle" → "Camera_Angle").
 - type: "text" for short string values, "image" for image URLs. Cannot be changed after creation.
 - colour: hex colour (#RRGGBB) used to visually identify this column in the cuesheet. If unspecified, pick one from the default Chronous palette matching the department.
 - Returns: { key, customFields } — use the returned key when setting values on entries.
 
 Renaming or recolouring a field:
-- Call ontime_update_custom_field with { key, label?, colour? }.
+- Call chronous_update_custom_field with { key, label?, colour? }.
 - Warning: changing the label changes the derived key and cascades to all entry references in all rundowns. Confirm with the user before renaming.
 - The field type cannot be changed.
 
 Deleting a field:
-- Call ontime_delete_custom_field with { key }.
+- Call chronous_delete_custom_field with { key }.
 - Warning: this permanently removes the field definition and its values from every entry in all rundowns. Confirm with the user before deleting.
 
-After any mutation, call ontime_get_custom_fields again to confirm the result and show the user the updated field list with their keys.
+After any mutation, call chronous_get_custom_fields again to confirm the result and show the user the updated field list with their keys.
 
-When a field was created for a department (camera, graphics, audio…), read ontime://views and offer the views that surface it: the cuesheet shows the field as a column for cross-department editing, and the operator view can display or highlight it for that department, e.g. /op?main=title&secondary-src=custom-<key>&subscribe=<key>.`,
+When a field was created for a department (camera, graphics, audio…), read chronous://views and offer the views that surface it: the cuesheet shows the field as a column for cross-department editing, and the operator view can display or highlight it for that department, e.g. /op?main=title&secondary-src=custom-<key>&subscribe=<key>.`,
     );
   }
 

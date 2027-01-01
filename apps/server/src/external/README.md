@@ -1,17 +1,17 @@
 # External
 
-This folder contains resources which will be distributed as part of Ontime's infrastructure.
+This folder contains resources which will be distributed as part of Chronous's infrastructure.
 Folders added here would be available at
 
 ```bash
 http://<ip-address>:<port>/external/<folder-name>
 ```
 
-https://docs.getontime.no/features/custom-views/
+https://github.com/Butipm/chronous-
 
 ## Demo
 
-This is a demo application which demonstrates how to create a custom view leveraging a websocket client to get data from Ontime.
+This is a demo application which demonstrates how to create a custom view leveraging a websocket client to get data from Chronous.
 
 Here, we subscribe to the websocket and display all the data received in a grid.
 
@@ -21,17 +21,17 @@ Please note this demo tries to be simple and clear. You would likely want to imp
 
 To subscribe to the websocket you will need:
 
-- The address of the Ontime server (including the IP): eg, `cloud.getontime.no/stage-hash` or `192.168.1.1:4001`
+- The address of the Chronous server (including the IP): eg, `chronous.example.com/stage-hash` or `192.168.1.1:4001`
 - If the stage is password protected, you will also need to provide a token to access the data. You can get this token by generating a share link for Companion (Editor > Settings > Share link) and ensuring the "Authenticate Link" option is on.
 
 #### Example
 
-- Ontime URL: `https://cloud.getontime.no/stage-123`
-- Ontime token: `token-from-share`
+- Chronous URL: `https://chronous.example.com/stage-123`
+- Chronous token: `token-from-share`
 
 ```js
 // use wss since we are connecting to an https address
-const socketUrl = `wss://cloud.getontime.no/stage-123/ws?token=token-from-share`;
+const socketUrl = `wss://chronous.example.com/stage-123/ws?token=token-from-share`;
 
 /**
  * Connects to the websocket server
@@ -42,13 +42,13 @@ const connectSocket = (socketUrl) => {
   const websocket = new WebSocket(socketUrl);
 
   websocket.onmessage = (event) => {
-    // all objects from ontime are structured with tag and payload
+    // all objects from chronous are structured with tag and payload
     const { tag, payload } = JSON.parse(event.data);
 
     // runtime-data is sent on connect, with the full state
     // runtime-patch is sent on every change to the state
     if (tag === 'runtime-data') {
-      handleOntimePayload(payload);
+      handleChronousPayload(payload);
     }
   };
 };
@@ -61,12 +61,12 @@ you would need to create a function that parses the patch and extract the data y
 
 In our case, we simply map the data to a DOM element with the same ID as the field name.
 
-[See the docs](https://docs.getontime.no/api/data/runtime-data/).
+[See the docs](https://github.com/Butipm/chronous-).
 
 #### Example of handling the payload
 
 ```js
-const handleOntimePayload = (payload) => {
+const handleChronousPayload = (payload) => {
   // 1. apply the patch into your local copy of the data
   localData = { ...localData, ...payload };
 
@@ -411,6 +411,6 @@ Note: all timer values are in milliseconds.
 
 ## Links
 
-- [Ontime Documentation](https://docs.getontime.no)
-- [GitHub Repository](https://github.com/getontime/ontime)
-- [Runtime data reference](https://docs.getontime.no/api/data/runtime-data/)
+- [Chronous Documentation](https://github.com/Butipm/chronous-)
+- [GitHub Repository](https://github.com/Butipm/chronous-)
+- [Runtime data reference](https://github.com/Butipm/chronous-)

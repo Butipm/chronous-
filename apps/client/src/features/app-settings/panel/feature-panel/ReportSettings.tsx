@@ -29,7 +29,7 @@ export default function ReportSettings() {
 
     const csv = makeReportCSV(combinedReport);
     const blob = createBlob(csv, 'text/csv;charset=utf-8;');
-    downloadBlob(blob, 'ontime-report.csv');
+    downloadBlob(blob, 'chronous-report.csv');
   };
 
   return (
